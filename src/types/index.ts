@@ -80,7 +80,8 @@ export interface SalaatSettings {
 
   notificationsEnabled: boolean;
   adhanEnabled: boolean;
-  adhanReciter: string;
+  // The name of the sound file the user chose. The app plays its own copy of it.
+  adhanSound: string | null;
   mutedPrayers: PrayerName[];
 
   dockEdge: DockEdge;
@@ -121,8 +122,6 @@ export interface PrayerTimeEntry {
   time: string;
   hasAdhan: boolean;
   sendNotification: boolean;
-  // Reciter key (e.g. "adhan-makkah") - maps to audio file in resources
-  reciter: string;
 }
 
 // Emitted from Rust to the frontend when a prayer time arrives
