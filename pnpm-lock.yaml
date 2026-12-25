@@ -6,7 +6,7 @@ settings:
 
 patchedDependencies:
   adhan@4.4.6:
-    hash: d420cfe4921eda8f133849d2c1f2d6e27963517c7b31318b99e4c02fccf1e0bf
+    hash: c42ad2ce59164a1f9f41334f84eac43ba7987e7127f9ef3011300061069b537f
     path: patches/adhan@4.4.6.patch
 
 importers:
@@ -30,7 +30,7 @@ importers:
         version: 2.5.0
       adhan:
         specifier: 4.4.6
-        version: 4.4.6(patch_hash=d420cfe4921eda8f133849d2c1f2d6e27963517c7b31318b99e4c02fccf1e0bf)
+        version: 4.4.6(patch_hash=c42ad2ce59164a1f9f41334f84eac43ba7987e7127f9ef3011300061069b537f)
       react:
         specifier: 18.3.1
         version: 18.3.1
@@ -2186,7 +2186,7 @@ snapshots:
 
   acorn@8.19.0: {}
 
-  adhan@4.4.6(patch_hash=d420cfe4921eda8f133849d2c1f2d6e27963517c7b31318b99e4c02fccf1e0bf): {}
+  adhan@4.4.6(patch_hash=c42ad2ce59164a1f9f41334f84eac43ba7987e7127f9ef3011300061069b537f): {}
 
   ajv@6.15.0:
     dependencies:
