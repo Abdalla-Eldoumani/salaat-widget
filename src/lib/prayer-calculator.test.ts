@@ -52,6 +52,19 @@ const METHOD_ROWS: Partial<Record<CalculationMethodName, Row['local']>> = {
   Turkey: { fajr: '05:00', sunrise: '06:07', dhuhr: '12:13', asr: '15:35', maghrib: '18:08', isha: '19:11' },
 };
 
+// Isha in Riyadh with Umm al-Qura, from AlAdhan on 2026-12-25, around two Ramadans.
+const RIYADH = { lat: 24.7136, lon: 46.6753, utcOffset: 3 };
+const RIYADH_ISHA: Array<[day: string, date: string, isha: string]> = [
+  ['the day before Ramadan 1447', '2026-02-17', '19:19'],
+  ['the first day of Ramadan 1447', '2026-02-18', '19:49'],
+  ['the last day of Ramadan 1447', '2026-03-19', '20:04'],
+  ['the day after Ramadan 1447', '2026-03-20', '19:34'],
+  ['the day before Ramadan 1448', '2027-02-07', '19:12'],
+  ['the first day of Ramadan 1448', '2027-02-08', '19:43'],
+  ['the last day of Ramadan 1448', '2027-03-08', '19:59'],
+  ['the day after Ramadan 1448', '2027-03-09', '19:29'],
+];
+
 // Asr from PyEphem, UTC to the second. Includes places where adhan was early (Calgary, Toronto,
 // London, Oslo, Honolulu) and late (Los Angeles, Calgary in March), and Honolulu, where Asr falls on
 // the next UTC day.
@@ -107,6 +120,16 @@ describe('daily times against the AlAdhan timetable', () => {
       const expected = instant('2026-10-09', local![name], MAKKAH.utcOffset);
       expect(Math.abs(timeOf(schedule, name) - expected), name).toBeLessThanOrEqual(MINUTE);
     }
+  });
+
+  it.each(RIYADH_ISHA)('Isha with Umm al-Qura on %s, %s', (_day, date, isha) => {
+    const schedule = calculateDaySchedule(RIYADH.lat, RIYADH.lon, localDate(date), 'UmmAlQura', 'Shafi');
+    expect(Math.abs(timeOf(schedule, 'isha') - instant(date, isha, RIYADH.utcOffset))).toBeLessThanOrEqual(MINUTE);
+  });
+
+  it('keeps the 90 minutes in Ramadan for Qatar, whose method has no such rule', () => {
+    const schedule = calculateDaySchedule(25.2854, 51.531, localDate('2026-03-01'), 'Qatar', 'Shafi');
+    expect(Math.abs(timeOf(schedule, 'isha') - instant('2026-03-01', '19:06', 3))).toBeLessThanOrEqual(MINUTE);
   });
 
   it('puts Hanafi Asr after Shafi Asr by the double-shadow margin', () => {
