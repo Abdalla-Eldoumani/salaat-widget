@@ -25,5 +25,9 @@ serde_json = "=1.0.151"
 tokio = { version = "=1.53.2", features = ["time"] }
 chrono = "=0.4.45"
 
+# The version tauri brings in, for two window calls tauri has no name for.
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk = "=0.18.2"
+
 [profile.dev]
 debug = "line-tables-only"

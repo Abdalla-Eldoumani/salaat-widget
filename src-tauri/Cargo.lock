@@ -3661,6 +3661,7 @@ name = "salaat-widget"
 version = "0.3.0"
 dependencies = [
  "chrono",
+ "gtk",
  "rodio",
  "serde",
  "serde_json",
