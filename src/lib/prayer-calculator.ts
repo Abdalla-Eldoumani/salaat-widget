@@ -146,7 +146,6 @@ interface SchedulerPreferences {
   adhanEnabled: boolean;
   mutedPrayers: PrayerName[];
   notificationsEnabled: boolean;
-  reciter: string;
 }
 
 // Sunrise is a landmark, not a prayer, so it never reaches the scheduler. Tomorrow's Fajr
@@ -163,7 +162,6 @@ export function toSchedulerEntries({ prayers, nextFajr }: DaySchedule, prefs: Sc
       time: p.time.toISOString(),
       hasAdhan: prefs.adhanEnabled && !prefs.mutedPrayers.includes(p.name),
       sendNotification: prefs.notificationsEnabled,
-      reciter: prefs.reciter,
     }));
 }
 
