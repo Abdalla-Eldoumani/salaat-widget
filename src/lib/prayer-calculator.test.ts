@@ -141,7 +141,7 @@ describe('daily times against the AlAdhan timetable', () => {
   });
 
   // adhan 4.4.6 takes the Sun's declination at 0h UT when it derives the Asr altitude, which is up
-  // to a day before the Asr moment in the western hemisphere and puts Asr up to 95 s off. The
+  // to a day before the Asr moment in the western hemisphere and puts Asr up to 100 s off. The
   // patch in patches/ takes it at the Asr moment. Without it, six of these rows miss the allowance:
   // both Calgary Shafi rows, Toronto, Los Angeles, Honolulu and Oslo. The shown time is rounded to
   // the minute, so the allowance is 30 s of rounding plus 15 s, the largest difference left against
