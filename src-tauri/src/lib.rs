@@ -31,6 +31,15 @@ pub fn run() {
             let _ = app.state::<AppState>().audio.set(audio::AudioHandle::spawn(app.handle().clone()));
             tray::create_tray(app.handle())?;
 
+            // GTK keeps a window that can't be resized at its default size or larger, and at 200
+            // pixels when its content asks for none. The bar is 60 tall and the panel 200 wide.
+            #[cfg(target_os = "linux")]
+            if let Some(window) = app.get_webview_window("main") {
+                use gtk::prelude::{GtkWindowExt, WidgetExt};
+                window.gtk_window()?.set_default_size(1, 1);
+                window.default_vbox()?.set_size_request(1, 1);
+            }
+
             // A hotkey another program already holds must not stop the widget from starting.
             let handle = app.handle().clone();
             if let Err(e) = app.global_shortcut().on_shortcut("ctrl+shift+p", move |_app, _shortcut, event| {
