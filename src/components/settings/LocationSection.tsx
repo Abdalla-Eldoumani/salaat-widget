@@ -1,4 +1,5 @@
 import type { LocationResult, SalaatSettings, UpdateSetting } from '../../types';
+import { cityLabel } from '../../lib/cities';
 import { formatLocationName } from '../../lib/location';
 import Button from '../ui/Button';
 import CityPicker from '../ui/CityPicker';
@@ -43,7 +44,7 @@ export default function LocationSection({ settings, onUpdate, geoLocation, geoDe
           onSelect={async (city) => {
             await onUpdate('latitude', city.lat);
             await onUpdate('longitude', city.lon);
-            await onUpdate('locationName', `${city.name}, ${city.countryCode}`);
+            await onUpdate('locationName', cityLabel(city));
           }}
         />
       )}
