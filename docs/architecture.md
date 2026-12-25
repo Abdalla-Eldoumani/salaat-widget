@@ -51,7 +51,7 @@ src/
 │   ├── monitor.ts           Monitor and window geometry through the Tauri API
 │   ├── location.ts          Parses ipapi.co responses; decides when to save a location
 │   ├── constants.ts         Defaults, method metadata, prayer names, sizes
-│   └── cities.ts            131 cities with coordinates
+│   └── cities.ts            131 cities with coordinates and time zones
 └── types/
     └── index.ts             Shared TypeScript types
 ```
@@ -70,7 +70,7 @@ The widget has three visual layouts, picked by dock position:
 
 ### Prayer time flow
 
-1. `usePrayerTimes` calls `calculateDaySchedule()` from `prayer-calculator.ts` for the current calendar day
+1. `usePrayerTimes` calls `calculateDaySchedule()` from `prayer-calculator.ts` for the current calendar day. For a city picked by hand that is the day on the city's clock, which can be a day away from this computer's
 2. This creates an `adhan.PrayerTimes` object with coordinates, date, and calculation parameters, and a second one for tomorrow's Fajr
 3. The schedule holds the six times (five prayers and sunrise). `resolvePrayerState()` picks the current and next prayer from the clock, falls back to tomorrow's Fajr once Isha has passed, and skips times that are undefined near the polar circle
 4. `toSchedulerEntries()` builds a `PrayerTimeEntry` for each prayer that has a valid time, plus tomorrow's Fajr, applying user preferences:
@@ -98,13 +98,15 @@ src-tauri/src/
 ├── scheduler.rs    5-second timer loop, notification + adhan triggering
 └── commands/
     ├── mod.rs      Re-exports
-    ├── audio.rs    play_adhan, stop_adhan, set_mute, get_mute
+    ├── audio.rs    set_mute, get_mute, set_adhan_sound
     └── prayer.rs   set_prayer_times
 ```
 
 ### Audio architecture
 
 rodio's `OutputStream` is `!Send`, so it can't live in Tauri's managed state. Instead, `AudioHandle` spawns a dedicated OS thread that owns the output stream and sink. The main app talks to it through an `mpsc::Sender<AudioCommand>` channel, which is `Send`. The output device is opened on the first play and again after a failure, so a machine that had no audio device at login still plays once one appears. A failed open is skipped and the tray returns to its default icon.
+
+The sound is a file the user picks. The page reads it through an ordinary file input and sends the bytes to `set_adhan_sound`, so the app needs no permission to read the user's folders. The command decodes the start of the file before it replaces the earlier one, and keeps it as `adhan-sound` in the app data directory.
 
 ### Tray icon states
 
@@ -125,7 +127,7 @@ A tokio background task ticks every 5 seconds. On each tick, it:
 3. If one is due and has not already fired for that instant, marks it fired and:
    - Emits a `"prayer-time"` event to the frontend (always)
    - Sends a native OS notification (if `sendNotification` is `true` for that prayer)
-   - Plays the adhan audio (if `hasAdhan` is `true` and the global mute is off)
+   - Plays the chosen adhan (if `hasAdhan` is `true` and the global mute is off). With no file chosen, the notification carries the system's sound instead
 
 The frontend re-pushes times whenever they change (settings update, date change, wake from sleep). Fired prayers are remembered by name and instant for a day, so a re-push inside the trigger window cannot play the adhan twice.
 
@@ -142,15 +144,12 @@ The frontend re-pushes times whenever they change (settings update, date change,
 Add an entry to the `CITIES` array in `src/lib/cities.ts`:
 
 ```typescript
-{ name: 'Auckland', country: 'New Zealand', countryCode: 'NZ', lat: -36.8485, lon: 174.7633 },
+{ name: 'Auckland', country: 'New Zealand', countryCode: 'NZ', lat: -36.8485, lon: 174.7633, timeZone: 'Pacific/Auckland' },
 ```
 
-## Adding an adhan recording
+## The patch to adhan
 
-1. Place the MP3 file in `src-tauri/resources/audio/` named `adhan-{identifier}.mp3`
-2. Add a matching entry to `RECITERS` in `src/lib/constants.ts`
-
-The frontend sends the reciter key (e.g. `adhan-makkah`) through `PrayerTimeEntry.reciter`. The scheduler in `scheduler.rs` constructs the path `audio/{reciter}.mp3` at playback time.
+`patches/adhan@4.4.6.patch` changes how the library derives Asr, and pnpm applies it on install. `pnpm asr` compares the patched copy with the version on npm and redraws `docs/asr-error.svg`. When a release of adhan includes [pull request 243](https://github.com/batoulapps/adhan-js/pull/243), update the library and delete the patch, `scripts/asr-error.mjs`, and the chart. The Asr tests in `prayer-calculator.test.ts` stay, since they check the times and not the patch.
 
 ## Platform notes
 
