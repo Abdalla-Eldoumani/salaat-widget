@@ -1,6 +1,6 @@
-use std::fs::File;
+use std::fs::{self, File};
 use std::io::BufReader;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::mpsc;
 use std::thread;
 use std::time::Duration;
@@ -11,21 +11,33 @@ use tauri::{AppHandle, Manager};
 use crate::state::{AppState, TrayState};
 use crate::tray::update_tray_icon;
 
-/// Audio file keys shipped under `resources/audio/`. The frontend's RECITERS
-/// map (src/lib/constants.ts) is the source of truth for the UI, but the
-/// backend validates against this list before joining `reciter` into a file
-/// path so a malformed string from IPC can't escape the resource directory.
-pub const ALLOWED_RECITERS: &[&str] = &[
-    "adhan-makkah",
-    "adhan-madinah",
-    "adhan-alaqsa",
-    "adhan-abdul-basit",
-    "adhan-minshawi",
-    "adhan-egypt",
-];
+/// The app's own copy of the sound the user picked, so it still plays after they move the original.
+/// It has no extension because rodio goes by the content.
+const SOUND_FILE: &str = "adhan-sound";
 
-pub fn is_known_reciter(reciter: &str) -> bool {
-    ALLOWED_RECITERS.contains(&reciter)
+/// The picked sound, or none before there is one.
+pub fn chosen_sound(app: &AppHandle) -> Option<PathBuf> {
+    let path = app.path().app_data_dir().ok()?.join(SOUND_FILE);
+    path.is_file().then_some(path)
+}
+
+/// Replaces the picked sound. A file that does not decode is refused here, while the user is
+/// looking, and the earlier sound stays.
+pub fn save_sound(dir: &Path, bytes: &[u8]) -> Result<(), String> {
+    let unsaved = |e: std::io::Error| format!("Could not save the sound: {e}");
+    let part = dir.join("adhan-sound.part");
+    fs::create_dir_all(dir).map_err(unsaved)?;
+    fs::write(&part, bytes).map_err(unsaved)?;
+    if open_sound(&part).is_err() {
+        let _ = fs::remove_file(&part);
+        return Err("That file can't be played. Choose an MP3, WAV, OGG or FLAC file.".into());
+    }
+    fs::rename(&part, dir.join(SOUND_FILE)).map_err(unsaved)
+}
+
+fn open_sound(path: &Path) -> Result<Decoder<BufReader<File>>, String> {
+    let file = File::open(path).map_err(|e| e.to_string())?;
+    Decoder::new(BufReader::new(file)).map_err(|e| e.to_string())
 }
 
 /// How often the audio thread checks whether the adhan has finished.
@@ -82,7 +94,7 @@ impl AudioHandle {
         Self { tx }
     }
 
-    pub fn play(&self, path: &std::path::Path) -> Result<(), String> {
+    pub fn play(&self, path: &Path) -> Result<(), String> {
         self.tx
             .send(AudioCommand::Play(path.to_path_buf()))
             .map_err(|e| format!("audio thread disconnected: {e}"))
@@ -97,9 +109,8 @@ impl AudioHandle {
 
 /// A stale device handle (headphones unplugged, default device changed) fails at `Sink::try_new`,
 /// so one retry reopens the default device before giving up.
-fn start_playback(output: &mut Option<(OutputStream, OutputStreamHandle)>, path: &std::path::Path) -> Option<Sink> {
-    let file = File::open(path).map_err(|e| eprintln!("adhan file {}: {e}", path.display())).ok()?;
-    let source = Decoder::new(BufReader::new(file)).map_err(|e| eprintln!("adhan decode: {e}")).ok()?;
+fn start_playback(output: &mut Option<(OutputStream, OutputStreamHandle)>, path: &Path) -> Option<Sink> {
+    let source = open_sound(path).map_err(|e| eprintln!("adhan sound: {e}")).ok()?;
 
     for attempt in 0..2 {
         if output.is_none() {
@@ -134,5 +145,39 @@ fn report_finished(app: &AppHandle) {
     if *tray == TrayState::Playing {
         *tray = TrayState::resting(muted);
         update_tray_icon(app, *tray);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A tenth of a second of silence as a 16-bit mono WAV.
+    fn wav() -> Vec<u8> {
+        let (rate, data) = (8000u32, vec![0u8; 1600]);
+        let mut bytes = b"RIFF".to_vec();
+        bytes.extend((36 + data.len() as u32).to_le_bytes());
+        bytes.extend(b"WAVEfmt ");
+        bytes.extend(16u32.to_le_bytes());
+        bytes.extend([1, 0, 1, 0]);
+        bytes.extend(rate.to_le_bytes());
+        bytes.extend((rate * 2).to_le_bytes());
+        bytes.extend([2, 0, 16, 0]);
+        bytes.extend(b"data");
+        bytes.extend((data.len() as u32).to_le_bytes());
+        bytes.extend(data);
+        bytes
+    }
+
+    #[test]
+    fn a_file_that_is_not_sound_is_refused_and_the_earlier_one_stays() {
+        let dir = std::env::temp_dir().join(format!("salaat-sound-{}", std::process::id()));
+        save_sound(&dir, &wav()).unwrap();
+        assert!(save_sound(&dir, b"not a recording").unwrap_err().contains("can't be played"));
+
+        let kept: Vec<_> = fs::read_dir(&dir).unwrap().map(|e| e.unwrap().file_name()).collect();
+        assert_eq!(kept, [SOUND_FILE]);
+        assert_eq!(fs::read(dir.join(SOUND_FILE)).unwrap(), wav());
+        fs::remove_dir_all(&dir).unwrap();
     }
 }
