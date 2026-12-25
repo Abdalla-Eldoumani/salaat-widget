@@ -52,10 +52,17 @@ function resolveHighLatitudeRule(rule: HighLatitudeRuleName, latitude: number): 
   return Math.abs(latitude) > HIGH_LATITUDE ? 'SeventhOfTheNight' : 'MiddleOfTheNight';
 }
 
-function buildParams(latitude: number, method: CalculationMethodName, madhab: MadhabName, highLatRule: HighLatitudeRuleName) {
+function isRamadan(date: Date): boolean {
+  return new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', { month: 'numeric' }).format(date) === '9';
+}
+
+function buildParams(latitude: number, date: Date, method: CalculationMethodName, madhab: MadhabName, highLatRule: HighLatitudeRuleName) {
   const params = METHOD_MAP[method]();
   params.madhab = MADHAB_MAP[madhab];
   params.highLatitudeRule = HIGH_LAT_MAP[resolveHighLatitudeRule(highLatRule, latitude)];
+  // Umm al-Qura puts Isha 120 minutes after Maghrib in Ramadan and 90 the rest of the year. adhan
+  // applies the 90 and leaves the rest to its caller.
+  if (method === 'UmmAlQura' && isRamadan(date)) params.adjustments.isha = 30;
   return params;
 }
 
@@ -68,7 +75,7 @@ export function calculateDaySchedule(
   highLatRule: HighLatitudeRuleName = 'Automatic',
 ): DaySchedule {
   const coordinates = new Coordinates(latitude, longitude);
-  const params = buildParams(latitude, method, madhab, highLatRule);
+  const params = buildParams(latitude, date, method, madhab, highLatRule);
   const pt = new PrayerTimes(coordinates, date, params);
   const tomorrow = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1);
 
