@@ -61,7 +61,7 @@ export const CALCULATION_METHODS: Record<CalculationMethodName, {
   },
   UmmAlQura: {
     displayName: 'Umm al-Qura, Makkah',
-    angles: 'Fajr 18.5°, Isha 90min after Maghrib',
+    angles: 'Fajr 18.5°, Isha 90 min after Maghrib, 120 in Ramadan',
     region: 'Arabian Peninsula',
   },
   Dubai: {
