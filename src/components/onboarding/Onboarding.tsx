@@ -9,9 +9,8 @@ import type {
   UpdateSetting,
 } from '../../types';
 import { HIGH_LATITUDE } from '../../lib/constants';
-import { CITIES } from '../../lib/cities';
+import { cityLabel, findCity } from '../../lib/cities';
 import { formatLocationName, suggestMethod } from '../../lib/location';
-import { cityLabel } from '../ui/CityPicker';
 import LocationStep from './LocationStep';
 import MethodStep from './MethodStep';
 import PlacementStep from './PlacementStep';
@@ -34,9 +33,9 @@ export default function Onboarding({ settings, onUpdate, geoLocation, geoDetecti
 
   const [manual, setManual] = useState(false);
   // Empty until the user picks, so a default never gets saved as if it were a choice.
-  const [city, setCity] = useState(CITIES.some((c) => cityLabel(c) === settings.locationName) ? settings.locationName : '');
+  const [city, setCity] = useState(findCity(settings.locationName) ? settings.locationName : '');
 
-  const chosenCity = CITIES.find((c) => cityLabel(c) === city);
+  const chosenCity = findCity(city);
   const country = manual ? chosenCity?.countryCode : geoLocation?.countryCode;
 
   // The country suggests a method until the user picks one.
