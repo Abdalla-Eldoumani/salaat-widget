@@ -13,7 +13,9 @@ All settings are stored in a JSON file managed by `tauri-plugin-store`. You don'
 
 The saved latitude, longitude, and name change only when a detection succeeds or you choose a city. If detection fails (offline, rate limited, a bad response), prayer times keep using the saved location and settings says why.
 
-If auto-detect is off, you pick from a list of 131 cities (see `src/lib/cities.ts`). To add your city, add an entry to that file with `name`, `country`, `countryCode`, `lat`, and `lon`. Times come from the coordinates and the system clock, so no timezone is stored.
+If auto-detect is off, you pick from a list of 131 cities (see `src/lib/cities.ts`). To add your city, add an entry to that file with `name`, `country`, `countryCode`, `lat`, `lon`, and `timeZone`, the city's IANA zone.
+
+A city you pick is shown in its own time and on its own date. When its clock differs from this computer's, the widget says so under the countdown, for example "Riyadh time". A detected location is shown on this computer's clock.
 
 ## Calculation method
 
@@ -33,7 +35,7 @@ Onboarding suggests a method from the country of your location (`COUNTRY_TO_METH
 | MuslimWorldLeague | 18° | 17° | Europe, Far East |
 | Egyptian | 19.5° | 17.5° | Africa, Syria, Malaysia |
 | Karachi | 18° | 18° | Pakistan, India, Bangladesh |
-| UmmAlQura | 18.5° | 90min after Maghrib | Arabian Peninsula |
+| UmmAlQura | 18.5° | 90 min after Maghrib, 120 in Ramadan | Arabian Peninsula |
 | Dubai | 18.2° | 18.2° | UAE |
 | MoonsightingCommittee | seasonal | seasonal | Moonsighting methodology |
 | Kuwait | 18° | 17.5° | Kuwait |
@@ -43,6 +45,8 @@ Onboarding suggests a method from the country of your location (`COUNTRY_TO_METH
 | Turkey | 18° | 17° | Turkey |
 
 The `adhan` library adds the small per-method adjustments that each organisation publishes, for example one minute to Dhuhr under ISNA, Muslim World League, Egyptian, and Karachi. The settings screen shows the angles but not these offsets.
+
+The 30 extra minutes in Ramadan are Umm al-Qura's own rule ([adhan's notes](https://github.com/batoulapps/adhan-js/blob/master/METHODS.md) leave them to the app). The month comes from the Umm al-Qura calendar built into the system's web engine. That calendar is worked out ahead of time, so when Ramadan or Eid is announced a day away from it, Isha is 30 minutes off on that day.
 
 ### High-latitude rules
 
@@ -62,22 +66,15 @@ Near the polar circle, some times can still be undefined for a few days. The wid
 | Setting | Type | Default | What it does |
 |---------|------|---------|--------------|
 | `notificationsEnabled` | boolean | `true` | Show a native OS notification when each prayer time arrives. |
-| `adhanEnabled` | boolean | `true` | Play the adhan audio at prayer times. |
-| `adhanReciter` | string | `adhan-makkah` | Which reciter to use. See table below. |
+| `adhanEnabled` | boolean | `true` | Play the adhan at prayer times. |
+| `adhanSound` | string or null | `null` | The name of the sound file you chose. |
 | `mutedPrayers` | string[] | `[]` | Prayers that play no adhan, for example `["fajr", "dhuhr"]`. Sunrise has no adhan to mute. |
 
-### Available reciters
+### Adhan sound
 
-| Key | Name |
-|-----|------|
-| `adhan-makkah` | Makkah |
-| `adhan-madinah` | Madinah |
-| `adhan-alaqsa` | Al-Aqsa |
-| `adhan-abdul-basit` | Abdul Basit |
-| `adhan-minshawi` | Minshawi |
-| `adhan-egypt` | Egypt |
+The app comes without a recording. Choose an MP3, WAV, OGG, or FLAC file of up to 100 MB in settings. The app checks that it can play the file and keeps a copy named `adhan-sound` in the settings folder, so it still plays after you move the original.
 
-The reciter dropdown only appears when adhan audio is enabled.
+Until you choose one, the notification plays your system's own notification sound. With notifications off as well, nothing plays.
 
 ### Mute hierarchy
 
@@ -85,11 +82,11 @@ There are three independent mute controls. They compose:
 
 | Control | Scope | Persistence | Where to find it |
 |---------|-------|-------------|------------------|
-| Adhan audio toggle | Permanently disable all adhan playback | Stored in settings | Settings panel, Notifications section |
+| "Play the adhan" (`adhanEnabled`) | Permanently disable all adhan playback | Stored in settings | Settings panel, Notifications section |
 | Per-prayer mute (`mutedPrayers`) | Permanently silence specific prayers | Stored in settings | Settings panel, "Adhan for each prayer" |
 | Global mute (now) | Temporarily silence all adhan | Backend state, not stored | Speaker icon on the widget, tray menu, settings panel "Mute now" row |
 
-If the Adhan audio toggle is off, nothing plays regardless of mute state. If it's on, per-prayer mute filters which prayers can play, and global mute is the final on/off applied at playback time. The tray icon changes to a muted variant when global mute is on.
+If "Play the adhan" is off, nothing plays regardless of mute state. If it's on, per-prayer mute filters which prayers can play, and global mute is the final on/off applied at playback time. The tray icon changes to a muted variant when global mute is on.
 
 Audio is played through Rust's rodio crate, not the browser. This means it keeps playing even if the widget loses focus.
 
@@ -109,6 +106,16 @@ The colours follow the operating system's light or dark setting. There is no the
 | `dockEdge` | string | `top` | Which screen edge the widget snaps to. `top`, `bottom`, `left`, `right`, or `floating`. |
 | `alwaysOnTop` | boolean | `true` | Keep the widget above other windows. |
 | `autostart` | boolean | `false` | Launch the widget when you log in. Uses the OS-native autostart mechanism. |
+
+## Where settings are stored
+
+| OS | Settings and adhan sound | Window position |
+|----|----------|-----------------|
+| Windows | `%APPDATA%\com.salaat.widget\` | same folder |
+| macOS | `~/Library/Application Support/com.salaat.widget/` | same folder |
+| Linux | `~/.local/share/com.salaat.widget/` | `~/.config/com.salaat.widget/` |
+
+Delete the settings folder to start over with the setup screens.
 
 ## Hide vs quit
 
