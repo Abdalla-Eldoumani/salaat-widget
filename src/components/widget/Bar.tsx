@@ -8,7 +8,7 @@ import PrayerCell from './PrayerCell';
 import SettingsButton from './SettingsButton';
 
 // Horizontal layout, 640 x 60.
-export default function Bar({ prayerTimes, showCountdown, timeFormat, onSettingsOpen }: WidgetViewProps) {
+export default function Bar({ prayerTimes, showCountdown, timeFormat, city, onSettingsOpen }: WidgetViewProps) {
   const { prayers, currentPrayer, nextPrayer } = prayerTimes;
 
   return (
@@ -21,6 +21,7 @@ export default function Bar({ prayerTimes, showCountdown, timeFormat, onSettings
             prayer={prayer}
             status={prayerStatus(prayers, prayer.name, currentPrayer)}
             timeFormat={timeFormat}
+            timeZone={city?.timeZone}
           />
         ))}
       </ol>
@@ -28,6 +29,7 @@ export default function Bar({ prayerTimes, showCountdown, timeFormat, onSettings
         name={nextPrayer ? PRAYER_NAMES[nextPrayer].english : null}
         target={prayerTimes.nextPrayerTime}
         showCountdown={showCountdown}
+        city={city}
         className="w-24 shrink-0 ps-1"
       />
       <MuteButton />
