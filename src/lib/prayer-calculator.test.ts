@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CalculationMethodName, DaySchedule, MadhabName, PrayerName } from '../types';
-import { MAX_REFRESH_MS, calculateDaySchedule, msUntilRefresh, resolvePrayerState, toSchedulerEntries } from './prayer-calculator';
+import { MAX_REFRESH_MS, calculateDaySchedule, calendarDay, msUntilRefresh, resolvePrayerState, toSchedulerEntries } from './prayer-calculator';
 
 // Expected values come from outside this codebase so they cannot repeat a mistake made in it:
 // - AlAdhan timetable (api.aladhan.com, v1 timings endpoint), fetched 2026-10-09. Method ids:
@@ -149,6 +149,25 @@ describe('daily times against the AlAdhan timetable', () => {
   it.each(ASR_ROWS)('Asr in $place on $date ($madhab) matches the Sun\'s position', (row) => {
     const schedule = calculateDaySchedule(row.lat, row.lon, localDate(row.date), 'ISNA', row.madhab);
     expect(Math.abs(timeOf(schedule, 'asr') - Date.parse(row.asr))).toBeLessThanOrEqual(45 * SECOND);
+  });
+});
+
+describe('the day in a city picked by hand', () => {
+  // 20:30 on October 9 in Calgary, 05:30 on October 10 in Riyadh.
+  const now = new Date('2026-10-10T02:30:00Z');
+
+  it('is the day on that city\'s clock, whatever this computer says', () => {
+    expect(calendarDay(now, 'America/Edmonton')).toEqual(new Date(2026, 9, 9));
+    expect(calendarDay(now, 'Asia/Riyadh')).toEqual(new Date(2026, 9, 10));
+  });
+
+  it('is this computer\'s own day without a city', () => {
+    expect(calendarDay(now)).toEqual(new Date(now.getFullYear(), now.getMonth(), now.getDate()));
+  });
+
+  it('still has a next prayer once the city is a day ahead', () => {
+    const schedule = calculateDaySchedule(RIYADH.lat, RIYADH.lon, calendarDay(now, 'Asia/Riyadh'), 'UmmAlQura', 'Shafi');
+    expect(resolvePrayerState(schedule, now)).toMatchObject({ currentPrayer: 'fajr', nextPrayer: 'sunrise' });
   });
 });
 
