@@ -8,7 +8,7 @@ import PrayerRow from './PrayerRow';
 import SettingsButton from './SettingsButton';
 
 // Vertical layout, 200 x 420.
-export default function Sidebar({ prayerTimes, showCountdown, timeFormat, onSettingsOpen }: WidgetViewProps) {
+export default function Sidebar({ prayerTimes, showCountdown, timeFormat, city, onSettingsOpen }: WidgetViewProps) {
   const { prayers, currentPrayer, nextPrayer } = prayerTimes;
 
   return (
@@ -27,6 +27,7 @@ export default function Sidebar({ prayerTimes, showCountdown, timeFormat, onSett
             prayer={prayer}
             status={prayerStatus(prayers, prayer.name, currentPrayer)}
             timeFormat={timeFormat}
+            timeZone={city?.timeZone}
             names="stacked"
           />
         ))}
@@ -35,6 +36,7 @@ export default function Sidebar({ prayerTimes, showCountdown, timeFormat, onSett
         name={nextPrayer ? PRAYER_NAMES[nextPrayer].english : null}
         target={prayerTimes.nextPrayerTime}
         showCountdown={showCountdown}
+        city={city}
         className="pb-2 text-center"
       />
     </div>
