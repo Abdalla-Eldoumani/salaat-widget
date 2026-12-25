@@ -1,7 +1,5 @@
-import { CITIES, type City } from '../../lib/cities';
+import { CITIES, cityLabel, findCity, type City } from '../../lib/cities';
 import SelectField from './SelectField';
-
-export const cityLabel = (city: City) => `${city.name}, ${city.countryCode}`;
 
 const BY_COUNTRY = CITIES.reduce<Map<string, City[]>>((groups, city) => {
   groups.set(city.country, [...(groups.get(city.country) ?? []), city]);
@@ -17,19 +15,21 @@ interface CityPickerProps {
 }
 
 export default function CityPicker({ value, onSelect, label = 'City' }: CityPickerProps) {
-  const listed = value === '' || CITIES.some((c) => cityLabel(c) === value);
+  const chosen = findCity(value);
+  const clock = chosen ? `in ${chosen.name} time` : "on this computer's clock";
 
   return (
     <SelectField
       label={label}
       value={value}
       onChange={(next) => {
-        const city = CITIES.find((c) => cityLabel(c) === next);
+        const city = findCity(next);
         if (city) onSelect(city);
       }}
+      hint={value === '' ? undefined : `Prayer times are shown ${clock}.`}
     >
       {value === '' && <option value="" disabled>Choose a city</option>}
-      {!listed && <option value={value}>{value}</option>}
+      {value !== '' && !chosen && <option value={value}>{value}</option>}
       {[...BY_COUNTRY].map(([country, cities]) => (
         <optgroup key={country} label={country}>
           {cities.map((city) => (
