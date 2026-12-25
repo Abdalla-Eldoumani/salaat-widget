@@ -1,9 +1,9 @@
 import type { PrayerName, SalaatSettings, UpdateSetting } from '../../types';
-import { PRAYER_NAMES, RECITERS } from '../../lib/constants';
+import { PRAYER_NAMES } from '../../lib/constants';
 import MuteButton from '../widget/MuteButton';
 import Section from '../ui/Section';
-import SelectField from '../ui/SelectField';
 import Switch from '../ui/Switch';
+import AdhanSound from './AdhanSound';
 
 interface NotificationsSectionProps {
   settings: SalaatSettings;
@@ -40,15 +40,11 @@ export default function NotificationsSection({ settings, onUpdate }: Notificatio
 
       {settings.adhanEnabled && (
         <>
-          <SelectField
-            label="Reciter"
-            value={settings.adhanReciter}
-            onChange={(next) => onUpdate('adhanReciter', next)}
-          >
-            {Object.entries(RECITERS).map(([key, name]) => (
-              <option key={key} value={key}>{name}</option>
-            ))}
-          </SelectField>
+          <AdhanSound
+            name={settings.adhanSound}
+            onChosen={(name) => onUpdate('adhanSound', name)}
+            notificationsEnabled={settings.notificationsEnabled}
+          />
 
           <fieldset className="space-y-1">
             <legend className="text-xs text-muted">Adhan for each prayer</legend>
