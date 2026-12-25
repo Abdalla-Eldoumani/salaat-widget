@@ -8,12 +8,13 @@ interface PrayerRowProps {
   prayer: PrayerTime;
   status: PrayerStatus;
   timeFormat: '12h' | '24h';
+  timeZone?: string;
   // Stacked puts the Arabic name under the Latin one; inline sets them side by side.
   names: 'stacked' | 'inline';
 }
 
 // One prayer in the vertical and compact layouts.
-export default function PrayerRow({ prayer, status, timeFormat, names }: PrayerRowProps) {
+export default function PrayerRow({ prayer, status, timeFormat, timeZone, names }: PrayerRowProps) {
   const tone = TONE[status];
   const current = status === 'current';
 
@@ -36,7 +37,7 @@ export default function PrayerRow({ prayer, status, timeFormat, names }: PrayerR
         <span className="flex items-baseline gap-2">{latin}{arabic}</span>
       )}
       <span className={`whitespace-nowrap text-sm tabular-nums ${prayer.hasAdhan ? 'font-semibold' : 'font-normal'} ${tone.time}`}>
-        <ClockText date={prayer.time} format={timeFormat} />
+        <ClockText date={prayer.time} format={timeFormat} timeZone={timeZone} />
       </span>
     </li>
   );
