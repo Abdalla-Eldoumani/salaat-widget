@@ -66,6 +66,14 @@ function buildParams(latitude: number, date: Date, method: CalculationMethodName
   return params;
 }
 
+// Riyadh can already be on tomorrow while Calgary is still on today, so a picked city brings its own
+// calendar day. adhan reads the day off a local date, so that is what this returns.
+export function calendarDay(now: Date, timeZone?: string): Date {
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone, year: 'numeric', month: 'numeric', day: 'numeric' }).formatToParts(now);
+  const part = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find((p) => p.type === type)?.value);
+  return new Date(part('year'), part('month') - 1, part('day'));
+}
+
 export function calculateDaySchedule(
   latitude: number,
   longitude: number,
