@@ -24,6 +24,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::audio::set_mute,
             commands::audio::get_mute,
+            commands::audio::set_adhan_sound,
             commands::prayer::set_prayer_times,
         ])
         .setup(|app| {
