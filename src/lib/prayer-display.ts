@@ -23,13 +23,14 @@ const UNAVAILABLE_CLOCK: Clock = { clock: '--:--', period: '' };
 
 // The 24-hour cycle is pinned to h23: with hour12 off, some engines print midnight as 24:05,
 // and Isha lands after midnight at high latitudes.
-export function formatClock(date: Date, format: '12h' | '24h'): Clock {
+export function formatClock(date: Date, format: '12h' | '24h', timeZone?: string): Clock {
   if (isInvalidTime(date)) return UNAVAILABLE_CLOCK;
 
   const parts = new Intl.DateTimeFormat('en-US', {
     hour: format === '24h' ? '2-digit' : 'numeric',
     minute: '2-digit',
     hourCycle: format === '24h' ? 'h23' : 'h12',
+    timeZone,
   }).formatToParts(date);
   const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? '';
 
