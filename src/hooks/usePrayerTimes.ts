@@ -1,11 +1,12 @@
 import { useState, useEffect, useMemo } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import type { PrayerTimeResult, PrayerName, CalculationMethodName, MadhabName, HighLatitudeRuleName } from '../types';
-import { calculateDaySchedule, msUntilRefresh, resolvePrayerState, toSchedulerEntries } from '../lib/prayer-calculator';
+import { calculateDaySchedule, calendarDay, msUntilRefresh, resolvePrayerState, toSchedulerEntries } from '../lib/prayer-calculator';
 
 interface UsePrayerTimesOptions {
   latitude: number;
   longitude: number;
+  timeZone?: string;
   method: CalculationMethodName;
   madhab: MadhabName;
   highLatitudeRule?: HighLatitudeRuleName;
@@ -16,17 +17,15 @@ interface UsePrayerTimesOptions {
 }
 
 export function usePrayerTimes(options: UsePrayerTimesOptions): PrayerTimeResult {
-  const { latitude, longitude, method, madhab, highLatitudeRule, adhanEnabled, adhanReciter, mutedPrayers, notificationsEnabled } = options;
+  const { latitude, longitude, timeZone, method, madhab, highLatitudeRule, adhanEnabled, adhanReciter, mutedPrayers, notificationsEnabled } = options;
 
   const [now, setNow] = useState(() => new Date());
-  const year = now.getFullYear();
-  const month = now.getMonth();
-  const date = now.getDate();
+  const today = calendarDay(now, timeZone).getTime();
 
   // Keyed on the calendar day, not on `now`, so crossing a prayer does not recompute the day.
   const schedule = useMemo(
-    () => calculateDaySchedule(latitude, longitude, new Date(year, month, date), method, madhab, highLatitudeRule),
-    [latitude, longitude, year, month, date, method, madhab, highLatitudeRule],
+    () => calculateDaySchedule(latitude, longitude, new Date(today), method, madhab, highLatitudeRule),
+    [latitude, longitude, today, method, madhab, highLatitudeRule],
   );
 
   const state = useMemo(() => resolvePrayerState(schedule, now), [schedule, now]);
