@@ -22,7 +22,6 @@ pub struct PrayerTimeEntry {
     pub time: String,
     pub has_adhan: bool,
     pub send_notification: bool,
-    pub reciter: String,
 }
 
 /// One prayer at one instant, so the same prayer on a later day is a different key.
@@ -78,6 +77,15 @@ fn display_name(name: &str) -> &str {
     }
 }
 
+/// What each system calls its own notification sound. Windows stays silent unless it is named.
+const SYSTEM_SOUND: &str = if cfg!(windows) {
+    "Default"
+} else if cfg!(target_os = "macos") {
+    "NSUserNotificationDefaultSoundName"
+} else {
+    "message-new-instant"
+};
+
 fn check_prayer_times(app: &AppHandle) {
     let state = app.state::<AppState>();
     let now = Utc::now();
@@ -103,24 +111,25 @@ fn check_prayer_times(app: &AppHandle) {
         serde_json::json!({ "prayer": entry.name, "time": entry.time }),
     );
 
+    let wants_adhan = entry.has_adhan && !*state.muted.lock().unwrap();
+    let sound = if wants_adhan { crate::audio::chosen_sound(app) } else { None };
+
     if entry.send_notification {
         use tauri_plugin_notification::NotificationExt;
-        let _ = app
+        let mut notification = app
             .notification()
             .builder()
             .title("Prayer Time")
-            .body(format!("It's time for {} prayer", display_name(&entry.name)))
-            .show();
+            .body(format!("It's time for {} prayer", display_name(&entry.name)));
+        if wants_adhan && sound.is_none() {
+            notification = notification.sound(SYSTEM_SOUND);
+        }
+        let _ = notification.show();
     }
 
-    let muted = *state.muted.lock().unwrap();
-    if muted || !entry.has_adhan || !crate::audio::is_known_reciter(&entry.reciter) {
-        return;
-    }
-    let (Some(audio), Ok(resource_dir)) = (state.audio.get(), app.path().resource_dir()) else {
+    let (Some(audio), Some(path)) = (state.audio.get(), sound) else {
         return;
     };
-    let path = resource_dir.join(format!("audio/{}.mp3", entry.reciter));
     if audio.play(&path).is_ok() {
         *state.tray_state.lock().unwrap() = TrayState::Playing;
         update_tray_icon(app, TrayState::Playing);
@@ -137,7 +146,6 @@ mod tests {
             time: time.into(),
             has_adhan: true,
             send_notification: true,
-            reciter: "adhan-makkah".into(),
         }
     }
 
