@@ -220,7 +220,7 @@ describe('current and next prayer', () => {
 
 describe('scheduler entries', () => {
   const schedule = calculateDaySchedule(MAKKAH.lat, MAKKAH.lon, localDate('2026-10-09'), 'ISNA', 'Shafi');
-  const prefs = { adhanEnabled: true, mutedPrayers: [] as PrayerName[], notificationsEnabled: true, reciter: 'adhan-makkah' };
+  const prefs = { adhanEnabled: true, mutedPrayers: [] as PrayerName[], notificationsEnabled: true };
 
   it('lists the five prayers and tomorrow\'s Fajr, never sunrise', () => {
     const entries = toSchedulerEntries(schedule, prefs);
@@ -241,7 +241,7 @@ describe('scheduler entries', () => {
 describe('latitudes with no sunrise or sunset', () => {
   // Tromso, 21 June: the Sun does not set, so sunrise, Maghrib and the twilight times do not exist.
   const tromso = calculateDaySchedule(69.6492, 18.9553, localDate('2026-06-21'), 'ISNA', 'Shafi');
-  const prefs = { adhanEnabled: true, mutedPrayers: [] as PrayerName[], notificationsEnabled: true, reciter: 'adhan-makkah' };
+  const prefs = { adhanEnabled: true, mutedPrayers: [] as PrayerName[], notificationsEnabled: true };
 
   it('reports the missing times as invalid instead of throwing', () => {
     expect(Number.isNaN(timeOf(tromso, 'sunrise'))).toBe(true);
