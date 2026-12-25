@@ -6,6 +6,7 @@ import { usePrayerTimes } from './hooks/usePrayerTimes';
 import { useWindowDock, type Overlay } from './hooks/useWindowDock';
 import { useGeolocation } from './hooks/useGeolocation';
 import { useSettings } from './hooks/useSettings';
+import { findCity } from './lib/cities';
 import { PRAYER_NAMES } from './lib/constants';
 import { locationUpdates } from './lib/location';
 import type { PrayerTimeEventPayload } from './types';
@@ -44,10 +45,12 @@ function App() {
   const detected = settings.autoDetectLocation ? geo.location : null;
   const latitude = detected?.latitude ?? settings.latitude;
   const longitude = detected?.longitude ?? settings.longitude;
+  const city = settings.autoDetectLocation ? undefined : findCity(settings.locationName);
 
   const prayerTimes = usePrayerTimes({
     latitude,
     longitude,
+    timeZone: city?.timeZone,
     method: settings.calculationMethod,
     madhab: settings.madhab,
     highLatitudeRule: settings.highLatitudeRule,
@@ -154,6 +157,7 @@ function App() {
           prayerTimes={prayerTimes}
           showCountdown={settings.showCountdown}
           timeFormat={settings.timeFormat}
+          city={city}
           onSettingsOpen={() => setSettingsOpen(true)}
         />
       </Page>
