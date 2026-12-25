@@ -1,3 +1,5 @@
+import type { City } from '../lib/cities';
+
 export type PrayerName = 'fajr' | 'sunrise' | 'dhuhr' | 'asr' | 'maghrib' | 'isha';
 
 export interface PrayerTime {
@@ -99,6 +101,8 @@ export interface WidgetViewProps {
   prayerTimes: PrayerTimeResult;
   showCountdown: boolean;
   timeFormat: '12h' | '24h';
+  // A city picked by hand. Times are on its clock, or on this computer's when there is none.
+  city?: City;
   onSettingsOpen: () => void;
 }
 
