@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
+    "asr": "node scripts/asr-error.mjs",
     "tauri": "tauri"
   },
   "dependencies": {
