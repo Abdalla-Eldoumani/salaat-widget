@@ -36,6 +36,12 @@ describe('clock text', () => {
     expect(formatClock(date, format)).toEqual({ clock, period });
   });
 
+  it('puts a time on the clock of the city it is for', () => {
+    const fajrInRiyadh = new Date('2026-10-10T01:31:00Z');
+    expect(formatClock(fajrInRiyadh, '12h', 'Asia/Riyadh')).toEqual({ clock: '4:31', period: 'AM' });
+    expect(formatClock(fajrInRiyadh, '24h', 'America/Edmonton')).toEqual({ clock: '19:31', period: '' });
+  });
+
   it('shows dashes for a time that does not exist', () => {
     expect(formatClock(new Date(NaN), '12h')).toEqual({ clock: '--:--', period: '' });
   });
