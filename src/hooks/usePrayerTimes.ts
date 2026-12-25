@@ -11,13 +11,12 @@ interface UsePrayerTimesOptions {
   madhab: MadhabName;
   highLatitudeRule?: HighLatitudeRuleName;
   adhanEnabled: boolean;
-  adhanReciter: string;
   mutedPrayers: PrayerName[];
   notificationsEnabled: boolean;
 }
 
 export function usePrayerTimes(options: UsePrayerTimesOptions): PrayerTimeResult {
-  const { latitude, longitude, timeZone, method, madhab, highLatitudeRule, adhanEnabled, adhanReciter, mutedPrayers, notificationsEnabled } = options;
+  const { latitude, longitude, timeZone, method, madhab, highLatitudeRule, adhanEnabled, mutedPrayers, notificationsEnabled } = options;
 
   const [now, setNow] = useState(() => new Date());
   const today = calendarDay(now, timeZone).getTime();
@@ -46,14 +45,9 @@ export function usePrayerTimes(options: UsePrayerTimesOptions): PrayerTimeResult
   }, []);
 
   useEffect(() => {
-    const entries = toSchedulerEntries(schedule, {
-      adhanEnabled,
-      mutedPrayers,
-      notificationsEnabled,
-      reciter: adhanReciter,
-    });
+    const entries = toSchedulerEntries(schedule, { adhanEnabled, mutedPrayers, notificationsEnabled });
     invoke('set_prayer_times', { times: entries }).catch((err) => console.error('set_prayer_times failed', err));
-  }, [schedule, adhanEnabled, adhanReciter, mutedPrayers, notificationsEnabled]);
+  }, [schedule, adhanEnabled, mutedPrayers, notificationsEnabled]);
 
   return useMemo(() => ({ prayers: schedule.prayers, ...state }), [schedule, state]);
 }
