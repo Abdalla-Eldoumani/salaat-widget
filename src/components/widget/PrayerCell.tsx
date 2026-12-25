@@ -8,10 +8,11 @@ interface PrayerCellProps {
   prayer: PrayerTime;
   status: PrayerStatus;
   timeFormat: '12h' | '24h';
+  timeZone?: string;
 }
 
 // One prayer in the horizontal bar: Latin name, Arabic name, time.
-export default function PrayerCell({ prayer, status, timeFormat }: PrayerCellProps) {
+export default function PrayerCell({ prayer, status, timeFormat, timeZone }: PrayerCellProps) {
   const tone = TONE[status];
   const current = status === 'current';
 
@@ -30,7 +31,7 @@ export default function PrayerCell({ prayer, status, timeFormat }: PrayerCellPro
         {prayer.arabicName}
       </span>
       <span className={`whitespace-nowrap text-sm leading-4 tabular-nums ${prayer.hasAdhan ? 'font-semibold' : 'font-normal'} ${tone.time}`}>
-        <ClockText date={prayer.time} format={timeFormat} />
+        <ClockText date={prayer.time} format={timeFormat} timeZone={timeZone} />
       </span>
     </li>
   );
