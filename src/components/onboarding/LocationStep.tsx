@@ -1,4 +1,5 @@
 import type { LocationResult } from '../../types';
+import { cityLabel } from '../../lib/cities';
 import Button from '../ui/Button';
 import CityPicker from '../ui/CityPicker';
 
@@ -26,7 +27,7 @@ export default function LocationStep({
   if (manual) {
     return (
       <div className="space-y-3">
-        <CityPicker value={city} onSelect={(chosen) => setCity(`${chosen.name}, ${chosen.countryCode}`)} />
+        <CityPicker value={city} onSelect={(chosen) => setCity(cityLabel(chosen))} />
         <Button variant="quiet" onClick={() => setManual(false)}>Detect my location instead</Button>
       </div>
     );
