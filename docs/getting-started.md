@@ -92,7 +92,6 @@ On Windows the standalone executable is at `src-tauri/target/release/salaat-widg
 |-----------|-------------|
 | `src/` | React frontend - components, hooks, library code |
 | `src-tauri/` | Rust backend - commands, audio, scheduler, tray |
-| `src-tauri/resources/audio/` | Bundled adhan audio files |
 | `src-tauri/icons/` | App icons (generated from 1024x1024 source) |
 | `docs/` | User and developer documentation |
 
@@ -105,6 +104,7 @@ On Windows the standalone executable is at `src-tauri/target/release/salaat-widg
 | `pnpm typecheck` | Type-check the frontend |
 | `pnpm lint` | Lint the frontend |
 | `pnpm test` | Run the frontend tests |
+| `pnpm asr` | Compare the patched Asr with the library on npm and redraw the chart |
 | `cd src-tauri && cargo check` | Type-check the backend |
 | `cd src-tauri && cargo test` | Run the backend tests |
 | `cd src-tauri && cargo clippy` | Lint the Rust code |
@@ -150,4 +150,4 @@ CARGO_BUILD_JOBS=2 pnpm tauri dev
 Make sure ALSA is available. PulseAudio and PipeWire both work since they use ALSA underneath. Check that `libasound2` is installed.
 
 **Widget is off-screen after disconnecting a monitor**
-On the next start the widget notices that its monitor is gone and appears on the primary monitor. If it still does not show, delete `.window-state.json` from the app config directory (see the README for the path) and restart.
+On the next start the widget notices that its monitor is gone and appears on the primary monitor. If it still does not show, delete `.window-state.json` from the folder in [configuration.md](configuration.md#where-settings-are-stored) and restart.
