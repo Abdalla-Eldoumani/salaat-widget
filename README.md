@@ -1,114 +1,67 @@
 # Salaat Widget
 
-A desktop prayer times widget that sits on any screen edge. Shows the five daily prayers and sunrise in English and Arabic, marks the current prayer, and counts down to the next one. Plays the adhan and sends native notifications when each prayer arrives.
+The five daily prayer times on the edge of your screen, with a countdown to the next one and the adhan when it comes in. It runs on Windows, macOS and Linux, and it [corrects Asr](#the-asr-fix), which the library it uses can put up to 100 seconds off.
 
-Built with Tauri v2 (Rust backend) and React 18 (TypeScript frontend). Runs on Windows (x64), macOS (Apple Silicon), and Linux (x64).
+![The widget's three shapes. A bar along the top of the screen, a tall panel down the right side, and a small floating window.](docs/widget.png)
+
+You drag it to any edge and it changes shape to fit. The top and bottom make it a bar, the sides make it a tall panel, and anywhere else it becomes a small window. It follows your computer's light or dark setting.
 
 Built as sadaqah jariyah.
 
-## What it does
-
-- Calculates prayer times using the `adhan` library's astronomical equations
-- Docks to any screen edge and reorients automatically: horizontal bar on top or bottom, vertical sidebar on left or right, compact floating window in between
-- Shows English and Arabic prayer names side by side, set in Amiri, which ships with the app
-- Follows the system light or dark setting
-- Plays adhan audio through the OS audio system, even when the widget is out of focus
-- Sends native notifications at each prayer time
-- Detects your location from your IP address through ipapi.co, or lets you pick from 131 cities (see Network use below)
-- Supports 12 calculation methods (ISNA, MWL, Egyptian, Umm al-Qura, etc.)
-- Per-prayer muting - silence the adhan for individual prayers while keeping the rest
-- Remembers your settings and dock edge across restarts; a floating widget reopens where it was last placed
-- Runs in the system tray - closing the window just hides it
-
 ## Download
 
-Grab the latest installer from the [Releases](../../releases) page.
+The installers are on the [Releases](../../releases) page. On Windows take the `x64-setup.exe`, on a Mac with Apple Silicon take the `.dmg`, and on Linux take the `.deb`, the `.rpm` or the `.AppImage`. The AppImage is about 80 MB because it brings its own web engine. The others are under 10.
 
-| Platform | File | Size in v0.2.0 |
-|----------|------|------|
-| Windows | `Salaat.Widget_<version>_x64-setup.exe` (NSIS installer) | 5.3 MB |
-| Windows | `Salaat.Widget_<version>_x64_en-US.msi` (MSI installer) | 7.2 MB |
-| macOS, Apple Silicon only | `Salaat.Widget_<version>_aarch64.dmg` | 7.8 MB |
-| Linux | `Salaat.Widget_<version>_amd64.deb` | 8.9 MB |
-| Linux | `Salaat.Widget-<version>-1.x86_64.rpm` | 8.9 MB |
-| Linux | `Salaat.Widget_<version>_amd64.AppImage` | 86 MB |
+None of them are signed, so Windows and macOS will warn you the first time. [Getting started](docs/getting-started.md) has the way past that on each system.
 
-There is no Intel Mac build. None of the installers are code-signed. Pick the NSIS installer on Windows for the smallest download. It installs the WebView2 runtime if your system needs it. The MSI is there for managed installs.
+Each release also lists the SHA-256 of every installer in `SHA256SUMS.txt`. The sums catch a corrupted or altered download, but they come from the same release page as the installers, so they do not replace a signature.
 
-Each release also lists the SHA-256 of every installer in `SHA256SUMS.txt`. Compare it with `sha256sum <file>` on Linux, `shasum -a 256 <file>` on macOS, or `Get-FileHash <file>` in PowerShell. The sums catch a corrupted or altered download, but they come from the same release page as the installers, so they do not replace a signature.
+## The Asr fix
 
-## Building from source
+Prayer times come from the [adhan](https://github.com/batoulapps/adhan-js) library, with one fix of mine. The library works out Asr from where the Sun was at midnight UTC, and by the time it's afternoon in Calgary, that was nearly a day ago. It can be 100 seconds off there.
 
-You need [Node.js](https://nodejs.org/) 22 or newer, [pnpm](https://pnpm.io/) 10, and [Rust](https://rustup.rs/). See [docs/getting-started.md](docs/getting-started.md) for full setup instructions.
+I [patched my copy](patches/adhan@4.4.6.patch) on October 10, 2026, and [the tests](src/lib/prayer-calculator.test.ts) check it against times from two astronomy libraries, PyEphem and astropy. Somebody else reported the problem to the library on October 24, and its maintainers merged their own fix on November 15 in [pull request 243](https://github.com/batoulapps/adhan-js/pull/243). It isn't in a release yet, so my patch stays until it is.
+
+![Line chart of how many seconds off Asr is in adhan 4.4.6 through 2026. Calgary swings from 100 seconds late in late January to 98 early in early November, London from 68 to 65, Honolulu from 45 to 44, and Sydney stays within 11.](docs/asr-error.svg)
+
+`pnpm asr` draws that chart. It downloads the library as it is on npm, compares it with the patched copy on every day of the year, and prints this.
+
+```
+Calgary   up to 100 s late and 98 s early, a minute or more on 184 days
+London    up to 68 s late and 65 s early, a minute or more on 75 days
+Honolulu  up to 45 s late and 44 s early, a minute or more on 0 days
+Sydney    up to 11 s late and 11 s early, a minute or more on 0 days
+```
+
+## How it works
+
+The part you see is React, and it does the calculating. You can use any of 12 methods, and setup suggests the one for your country. With Umm al-Qura, Isha moves from 90 minutes after Maghrib to 120 in Ramadan, which is that calendar's own rule. The tests compare ten of the twelve with the [AlAdhan](https://aladhan.com) timetable, to the minute.
+
+The part that waits for a prayer is Rust, inside [Tauri](https://tauri.app), so it keeps going while the widget is hidden. Every five seconds it checks whether a prayer has come in, then sends the notification and plays the sound. It remembers what it has already announced, so waking the computer or changing a setting can't play the adhan twice.
+
+Your approximate location comes from your IP address, through ipapi.co, or you can pick one of 131 cities. A city you pick is shown in its own time, and the widget says so when that isn't your computer's time. Looking up your location is the only request it makes to the internet, and picking a city stops it.
+
+## What it doesn't do yet
+
+It doesn't come with a recording of the adhan, because I don't have one with a licence I can show. You choose your own MP3, WAV, OGG or FLAC file in settings. Until you do, the notification plays your system's sound.
+
+There's no build for Intel Macs.
+
+Ramadan follows the Umm al-Qura calendar, which is worked out ahead of time. If the month is announced a day earlier or later, Isha is 30 minutes off on that one day.
+
+## Building it
+
+You need [Node.js](https://nodejs.org/) 22 or newer, [pnpm](https://pnpm.io/) 10 and [Rust](https://rustup.rs/), and on Linux the few packages listed in [Getting started](docs/getting-started.md).
 
 ```bash
 pnpm install
-pnpm tauri build
+pnpm tauri dev      # opens the widget, reloading as you edit
+pnpm tauri build    # writes installers to src-tauri/target/release/bundle/
+pnpm test
 ```
 
-Installers land in `src-tauri/target/release/bundle/`.
-
-Checks: `pnpm typecheck`, `pnpm lint`, `pnpm test`, and `cargo test` inside `src-tauri/`. The front end only works inside the Tauri window, so `pnpm dev` in a plain browser shows a notice instead of the widget; use `pnpm tauri dev`.
-
-## First launch
-
-On first launch, you'll see a three-step setup:
-
-1. **Location** - auto-detected from your IP, or pick a city manually
-2. **Calculation method** - auto-suggested based on your country, plus madhab and high-latitude options
-3. **Widget placement** - choose which screen edge to dock to
-
-After setup, the widget snaps to your chosen edge and starts showing prayer times. Drag the card by any part that is not a button and drop it near an edge: it reorients itself when you let go. Drop it near the centre of the screen and it shrinks to a small floating window instead.
-
-Click the tray icon (or press `Ctrl+Shift+P`) any time to hide or show the widget.
-
-## Settings
-
-Click the gear icon on the widget to open settings. Everything is documented in [docs/configuration.md](docs/configuration.md).
-
-## Background process
-
-The widget runs in the system tray. Hiding the window keeps the process alive so prayer notifications and the adhan still fire on time. To fully exit, right-click the tray icon and choose **Quit**.
-
-| What | How |
-|------|-----|
-| Hide the widget | Click the minus button on the widget, click the tray icon, or press `Ctrl+Shift+P` |
-| Bring the widget back | Click the tray icon, or press `Ctrl+Shift+P` again |
-| Mute the adhan immediately | Speaker icon on the widget, "Mute now" in settings, or "Mute" in the tray menu |
-| Quit the app | Right-click the tray icon then **Quit** |
-
-## Where settings are stored
-
-Settings and onboarding state are stored under the OS app-data directory. The window position is kept in the app config directory, which is the same folder on Windows and macOS.
-
-| OS | Settings | Window position |
-|----|----------|-----------------|
-| Windows | `%APPDATA%\com.salaat.widget\` | same folder |
-| macOS | `~/Library/Application Support/com.salaat.widget/` | same folder |
-| Linux | `~/.local/share/com.salaat.widget/` | `~/.config/com.salaat.widget/` |
-
-Delete the settings directory to reset everything; the widget restarts in the onboarding flow.
-
-## Network use
-
-With automatic location on, the app asks ipapi.co for an approximate location when it starts, which sends your IP address to that service. The free tier is rate limited; when a request fails, prayer times use the last saved location and settings shows why. Choose a city by hand in settings to stop the request. The app makes no other network requests.
-
-## First-launch notes
-
-- **Windows**: SmartScreen may flag the unsigned binary. Click **More info** then **Run anyway**. The NSIS installer auto-installs WebView2 if your system lacks it.
-- **macOS**: Gatekeeper blocks unsigned binaries on first launch. Right-click the `.app` and choose **Open** the first time. macOS will also prompt for notification permission the first time a prayer time fires.
-- **Linux**: A working ALSA audio device is required for the adhan. PulseAudio and PipeWire both work since they sit on top of ALSA. If you use GNOME, install the AppIndicator extension so the tray icon appears.
-
-## Project structure
-
-```
-src/                     React frontend (prayer calculation, UI, settings)
-src-tauri/               Rust backend (audio, notifications, scheduling, tray)
-docs/                    User and developer documentation
-```
-
-For architecture details and how to modify the widget, see [docs/architecture.md](docs/architecture.md).
+[Configuration](docs/configuration.md) explains every setting, the shortcuts and where things are stored. [Architecture](docs/architecture.md) explains how the two halves talk and where to change what.
 
 ## License
 
-The code is MIT licensed. The adhan recordings in `src-tauri/resources/audio/` are not covered by that licence, and their origin and terms are not recorded. See the README in that folder.
+MIT. The Arabic and the headings are set in [Amiri](https://github.com/aliftype/amiri), which is under the SIL Open Font License.
