@@ -8,7 +8,7 @@ import PrayerRow from './PrayerRow';
 import SettingsButton from './SettingsButton';
 
 // Floating layout, 240 x 280.
-export default function Compact({ prayerTimes, showCountdown, timeFormat, onSettingsOpen }: WidgetViewProps) {
+export default function Compact({ prayerTimes, showCountdown, timeFormat, city, onSettingsOpen }: WidgetViewProps) {
   const { prayers, currentPrayer, nextPrayer } = prayerTimes;
 
   return (
@@ -20,6 +20,7 @@ export default function Compact({ prayerTimes, showCountdown, timeFormat, onSett
             prayer={prayer}
             status={prayerStatus(prayers, prayer.name, currentPrayer)}
             timeFormat={timeFormat}
+            timeZone={city?.timeZone}
             names="inline"
           />
         ))}
@@ -31,6 +32,7 @@ export default function Compact({ prayerTimes, showCountdown, timeFormat, onSett
             name={nextPrayer ? PRAYER_NAMES[nextPrayer].english : null}
             target={prayerTimes.nextPrayerTime}
             showCountdown={showCountdown}
+            city={city}
             className="text-center"
           />
         </div>
