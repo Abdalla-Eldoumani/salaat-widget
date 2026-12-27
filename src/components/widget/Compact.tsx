@@ -18,7 +18,7 @@ const NEXT = 200;
 
 // Floating: the piece of sky between the last time and the next, and the day's times under it.
 export default function Compact({ onSettingsOpen, ...props }: WidgetViewProps) {
-  const { prayers, currentPrayer, nextPrayer, nextPrayerTime, now, day, latitude, longitude } = props.view;
+  const { prayers, currentPrayer, nextPrayer, nextPrayerTime, arrived, now, day, latitude, longitude } = props.view;
   const { last, start, end } = around(prayers, nextPrayerTime, day, now);
 
   const sunAt = useMemo(() => {
@@ -33,7 +33,7 @@ export default function Compact({ onSettingsOpen, ...props }: WidgetViewProps) {
           {last && (
             <>
               <Tick at={LAST} />
-              <span className={`place absolute start-2 top-0 rounded-b-[4px] px-1.5 pb-1 pt-2.5 ${last.name === props.arrived ? 'is-lit' : ''}`}>{last.displayName}</span>
+              <span className={`place absolute start-2 top-0 rounded-b-[4px] px-1.5 pb-1 pt-2.5 ${last.name === arrived ? 'is-lit' : ''}`}>{last.displayName}</span>
             </>
           )}
           {nextPrayer && (
@@ -43,7 +43,7 @@ export default function Compact({ onSettingsOpen, ...props }: WidgetViewProps) {
             </>
           )}
         </div>
-        <Now at={LAST + ((now - start) / (end - start)) * (NEXT - LAST)} onLight={props.arrived !== null} />
+        <Now at={LAST + ((now - start) / (end - start)) * (NEXT - LAST)} onLight={arrived !== null} />
         <NextPrayer {...props} className="start-3.5 top-9" small="text-[17px] leading-[22px]" large="text-[38px] leading-[42px]" />
         <Controls onSettingsOpen={onSettingsOpen} className="end-1.5 top-8 flex-col" />
       </div>
