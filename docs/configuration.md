@@ -22,8 +22,8 @@ A city you pick is shown in its own time and on its own date. When its clock dif
 | Setting | Type | Default | What it does |
 |---------|------|---------|--------------|
 | `calculationMethod` | string | `ISNA` | Which organization's angle convention to use for Fajr and Isha. |
-| `madhab` | string | `Shafi` | Affects Asr time. `Shafi` = shadow equals object height. `Hanafi` = shadow equals double object height. |
-| `highLatitudeRule` | string | `Automatic` | How to calculate Fajr/Isha at high latitudes (above ~48°) in summer when twilight never fully ends. `Automatic` picks `SeventhOfTheNight` above 48° (north or south) and `MiddleOfTheNight` otherwise. |
+| `madhab` | string | `Shafi` | When Asr begins. `Shafi` is one length of shadow and `Hanafi` is two, as explained [below](#when-asr-begins). |
+| `highLatitudeRule` | string | `Automatic` | Limits Fajr and Isha at high latitudes (above ~48°) in summer, when twilight ends very late or not at all. `Automatic` picks `SeventhOfTheNight` above 48° (north or south) and `MiddleOfTheNight` otherwise. |
 
 Onboarding suggests a method from the country of your location (`COUNTRY_TO_METHOD` in `src/lib/constants.ts`). A country without an entry there gets Muslim World League, and the United States and Canada get ISNA. The suggestion is only a starting point and the choice is yours.
 
@@ -46,11 +46,17 @@ Onboarding suggests a method from the country of your location (`COUNTRY_TO_METH
 
 The `adhan` library adds the small per-method adjustments that each organisation publishes, for example one minute to Dhuhr under ISNA, Muslim World League, Egyptian, and Karachi. The settings screen shows the angles but not these offsets.
 
+Turkey is the library's approximation of the Diyanet timetable, and its notes say it's less accurate outside Turkey.
+
 The 30 extra minutes in Ramadan are Umm al-Qura's own rule ([adhan's notes](https://github.com/batoulapps/adhan-js/blob/master/METHODS.md) leave them to the app). The month comes from the Umm al-Qura calendar built into the system's web engine. That calendar is worked out ahead of time, so when Ramadan or Eid is announced a day away from it, Isha is 30 minutes off on that day.
+
+### When Asr begins
+
+In the Maliki, Shafi'i and Hanbali schools, Asr begins when an object's shadow is as long as the object, not counting the shadow it already has at noon. Abu Yusuf and Muhammad ibn al-Hasan of the Hanafi school say the same. The well-known view of Abu Hanifa is that it begins when the shadow is twice as long, again without the noon shadow ([al-Mawsu'ah al-Fiqhiyyah 27/312](https://shamela.ws/book/11430/17229), in Arabic). So `Shafi` is also the setting for the Maliki and Hanbali schools.
 
 ### High-latitude rules
 
-At latitudes above about 48°, twilight in summer can be so long that the angle-based Fajr and Isha fall absurdly far from the night, or do not exist. The rule sets a limit measured from sunrise and sunset, and Fajr or Isha is moved to the limit when the angle-based time is undefined or goes past it:
+Above about 48° latitude, twilight in summer can end very late, or not end at all. The rule sets a limit measured from sunrise and sunset, and Fajr or Isha is moved to the limit when the angle-based time is undefined or goes past it:
 
 - **Automatic** - The seventh of the night above 48° latitude, north or south, and the middle of the night at 48° and below. Where the choice matters it moves Fajr and Isha by hours: in Calgary on the June solstice, Isha is 22:59 with the seventh and 00:58 with the middle. This is the default.
 - **Middle of the night** - The limit is half the night. Fajr is never earlier than the midpoint of the night, and Isha never later.
@@ -58,6 +64,12 @@ At latitudes above about 48°, twilight in summer can be so long that the angle-
 - **Twilight angle** - The limit is the method's twilight angle divided by 60, as a fraction of the night.
 
 Onboarding shows this setting only when your latitude is above 48°. It is always available in settings. A rule you pick is kept at every latitude. A setup saved by 0.2.0 or earlier stores `MiddleOfTheNight` and keeps it until you choose Automatic. The Moonsighting Committee method uses its own seasonal rule and ignores this setting.
+
+The limit also moves a time on nights when the twilight does end. In Calgary with ISNA and Automatic, that's every day from April 1 to September 9 in 2026. On the night of June 21 the Sun reaches ISNA's 15° at 00:58, and the widget shows Isha at 22:59. That morning it shows Fajr at 04:18 and not at 02:18, which matters if you fast. With the middle of the night, ISNA's own times in Calgary stay as they are all year.
+
+Scholars differ on what to do in these places. The Islamic Fiqh Council of the Muslim World League made a decision in 1406 AH (1986) for places between 48° and 66°. On the days when the twilight doesn't end there, Fajr and Isha take the same share of the night as in the nearest place where both can be told apart, and it proposes 45° for that ([decision 6 of the ninth session](https://shamela.ws/book/894/8349), points 3 and 5, in Arabic). In 2007 it added that where the twilight ends late, Isha is still prayed at its time. People who find the wait too hard, like students and workers on working days, may combine it with Maghrib, but it isn't meant for everybody all season ([quoted in this fatwa](https://shamela.ws/book/26332/3160), in Arabic).
+
+The limits here come from the library and not from those decisions. Compare them with your mosque's timetable, and ask there which rule to use.
 
 Near the polar circle, some times can still be undefined for a few days. The widget shows `--:--` for those and skips them when it picks the next prayer.
 
