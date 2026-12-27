@@ -14,6 +14,12 @@ export function prayerStatus(prayers: PrayerTime[], name: PrayerName, currentPra
   return 'upcoming';
 }
 
+// The prayer that came in less than a minute ago. Its place is lit for that long.
+export function arrivedPrayer(prayers: PrayerTime[], now: Date): PrayerName | null {
+  const since = (p: PrayerTime) => now.getTime() - p.time.getTime();
+  return prayers.find((p) => p.hasAdhan && since(p) >= 0 && since(p) < 60_000)?.name ?? null;
+}
+
 export interface Clock {
   clock: string;
   period: '' | 'AM' | 'PM';
