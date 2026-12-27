@@ -1,4 +1,5 @@
 import type { City } from '../lib/cities';
+import type { Stretch } from '../lib/strip';
 
 export type PrayerName = 'fajr' | 'sunrise' | 'dhuhr' | 'asr' | 'maghrib' | 'isha';
 
@@ -24,8 +25,12 @@ export interface PrayerState {
   nextPrayerTime: Date | null;
 }
 
-export interface PrayerTimeResult extends PrayerState {
-  prayers: PrayerTime[];
+// Everything a drawing of the day needs: its times, where they are, and when now is.
+export interface DayView extends DaySchedule, PrayerState {
+  latitude: number;
+  longitude: number;
+  day: Stretch;
+  now: number;
 }
 
 export type DockEdge = 'top' | 'bottom' | 'left' | 'right' | 'floating';
@@ -99,7 +104,9 @@ export type UpdateSetting = <K extends keyof SalaatSettings>(key: K, value: Sala
 
 // What every dock layout draws from.
 export interface WidgetViewProps {
-  prayerTimes: PrayerTimeResult;
+  view: DayView;
+  // The prayer whose time has just come in, for as long as its place stays lit.
+  arrived: PrayerName | null;
   showCountdown: boolean;
   timeFormat: '12h' | '24h';
   // A city picked by hand. Times are on its clock, or on this computer's when there is none.
