@@ -14,9 +14,9 @@ adhan-js calculates prayer times  ──►    set_prayer_times command
                                          Stores times in SchedulerState
                                          5-second timer loop checks them
 
-                                  ◄──    "prayer-time" event when time hits
-                                         Native OS notification (if enabled)
-                                         Plays adhan via rodio (if not muted)
+                                         When a time hits it shows the widget,
+                                         sends the notification (if enabled) and
+                                         plays the adhan via rodio (if not muted)
 
 Window frame (JS Window API)      ──►    set_position / set_size
 Settings UI                       ──►    tauri-plugin-store (JSON file)
@@ -72,7 +72,9 @@ The widget has three visual layouts, picked by dock position:
 | left, right | vertical | 200x420 | `widget/Sidebar.tsx` |
 | floating | compact | 240x280 | `widget/Compact.tsx` |
 
-`useWindowDock` listens for the window's native `onMoved` events. When the window stops moving for 200ms, it runs edge detection: if the window is within 40 logical pixels of any edge it snaps and switches layout, otherwise it falls back to the floating compact size. While settings or onboarding is open the hook enlarges the window for that screen and stops watching moves, and when the overlay closes it puts the widget back at its dock frame instead of running snap detection from the inflated size. A window left on a monitor that no longer exists is moved to the primary monitor at startup. Window resizing is deferred to a `useEffect` so React re-renders the correct layout component before the window changes size (prevents a flash of the wrong layout during transitions).
+`useWindowDock` listens for the window's native `onMoved` events. When the window stops moving for 200ms, it runs edge detection: if the window is within 40 logical pixels of any edge, or past it, it snaps and switches layout, otherwise it falls back to the floating compact size. While settings or onboarding is open the hook enlarges the window for that screen and stops watching moves, and when the overlay closes it puts the widget back at its dock frame instead of running snap detection from the inflated size. A window left on a monitor that no longer exists is moved to the primary monitor at startup. Window resizing is deferred to a `useEffect` so React re-renders the correct layout component before the window changes size (prevents a flash of the wrong layout during transitions).
+
+On Linux a hidden window forgets its place, and the window manager puts it somewhere else when it's shown again. That move would look like a drag to `useWindowDock`. So the backend shows the widget only through `show_in_place()` in `window.rs`, which gives the window its last place first.
 
 ### The sky
 
@@ -88,7 +90,9 @@ The colours are a table of 16 heights of the Sun by 6 heights in the sky, blende
 
 `sky.test.ts` holds the table to two rules. No part of the sky gets darker while the Sun climbs, and white words where the strip has them keep a contrast of at least 4.5 to 1. Prayers that have passed are drawn in `quietWhite()`, the faintest white that still reads there.
 
-`strip.ts` puts each prayer's tick at its exact time. The words under the ticks have to fit beside each other, so `placeLabels()` moves them as little as it can. In the bar a tick can stand up to 10 pixels outside its own words, and that happens on a few midsummer days in Helsinki and Oslo.
+`strip.ts` puts each prayer's tick at its exact time. The words under the ticks have to fit beside each other, so `placeLabels()` moves them as little as it can. In the bar a tick can stand up to 10 pixels outside its own words, and that happens on a few midsummer days in Helsinki and Oslo. After midnight, while last night's Isha is still to come, it can share the first pixels of the bar with Fajr, and Fajr's words then stand up to 34 pixels beside their tick.
+
+Tonight's Isha can fall after midnight in summer. The strip ends at midnight, so its tick stands at the end. When the new day begins, last night's Isha moves to its real place near the start of the strip and stays there until its minute is over. Then the label goes back to the end for tonight's. Maghrib does the same where the Sun sets after midnight.
 
 The ticks follow the calculated times and not the light. Where the high latitude rule moves Isha earlier than the method's angle, the tick stands in a sky that still has light in it.
 
@@ -97,9 +101,9 @@ For a minute after a prayer comes in, its words stand on white. Nothing else in 
 ### Prayer time flow
 
 1. `usePrayerTimes` calls `calculateDaySchedule()` from `prayer-calculator.ts` for the current calendar day. For a city picked by hand that is the day on the city's clock, which can be a day away from this computer's
-2. This creates an `adhan.PrayerTimes` object with coordinates, date, and calculation parameters, and a second one for tomorrow's Fajr
-3. The schedule holds the six times (five prayers and sunrise). `resolvePrayerState()` picks the current and next prayer from the clock, falls back to tomorrow's Fajr once Isha has passed, and skips times that are undefined near the polar circle
-4. `toSchedulerEntries()` builds a `PrayerTimeEntry` for each prayer that has a valid time, plus tomorrow's Fajr, applying user preferences:
+2. This creates an `adhan.PrayerTimes` object with coordinates, date, and calculation parameters, one more for tomorrow's Fajr, and one for last evening's Maghrib and Isha
+3. The schedule holds the six times (five prayers and sunrise). `prayersAt()` puts last evening's Maghrib and Isha in the place of tonight's while they're still to come after midnight. `resolvePrayerState()` picks the current and next prayer from the clock, falls back to tomorrow's Fajr once Isha has passed, and skips times that are undefined near the polar circle
+4. `toSchedulerEntries()` builds a `PrayerTimeEntry` for each prayer that has a valid time, plus tomorrow's Fajr and last evening's Maghrib and Isha, applying user preferences:
    - `hasAdhan` is `false` if adhan is globally disabled or this prayer is in the muted list
    - `sendNotification` follows the notification preference
    - sunrise is left out, so it never notifies or plays
@@ -120,6 +124,7 @@ src-tauri/src/
 ├── main.rs         Entry point, calls lib::run()
 ├── state.rs        AppState: audio handle, mute flag, scheduler state, tray state
 ├── tray.rs         System tray icon (3 states), context menu, click handler
+├── window.rs       Shows the widget where it was when it was hidden
 ├── audio.rs        AudioHandle: dedicated thread with rodio, mpsc channel
 ├── scheduler.rs    5-second timer loop, notification + adhan triggering
 └── commands/
@@ -151,11 +156,11 @@ A tokio background task ticks every 5 seconds. On each tick, it:
 1. Locks the scheduler state and reads the prayer times
 2. Looks for a prayer whose time fell within the last 0-59 seconds
 3. If one is due and has not already fired for that instant, marks it fired and:
-   - Emits a `"prayer-time"` event to the frontend (always)
+   - Shows the widget again if it's hidden, without taking the focus
    - Sends a native OS notification (if `sendNotification` is `true` for that prayer)
    - Plays the chosen adhan (if `hasAdhan` is `true` and the global mute is off). With no file chosen, the notification carries the system's sound instead
 
-The frontend re-pushes times whenever they change (settings update, date change, wake from sleep). Fired prayers are remembered by name and instant for a day, so a re-push inside the trigger window cannot play the adhan twice.
+The frontend re-pushes times whenever they change (settings update, date change, wake from sleep). Fired prayers are remembered by name and instant for a day, so a re-push inside the trigger window cannot play the adhan twice, and neither can an Isha that both sides of midnight have in their list.
 
 ## Adding a new calculation method
 
