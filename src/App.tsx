@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { listen } from '@tauri-apps/api/event';
 import { Window } from '@tauri-apps/api/window';
 import { useAnnouncements, usePrayerTimes } from './hooks/usePrayerTimes';
 import { useWindowDock, type Overlay } from './hooks/useWindowDock';
@@ -63,17 +62,6 @@ function App() {
       Window.getCurrent().setAlwaysOnTop(settings.alwaysOnTop).catch(() => {});
     }
   }, [loading, settings.alwaysOnTop]);
-
-  // Bring a hidden widget back when a prayer comes in. The window does not take focus: the time can
-  // come while the user is typing somewhere else.
-  useEffect(() => {
-    const unlisten = listen('prayer-time', () => {
-      Window.getCurrent().show().catch(() => {});
-    });
-    return () => {
-      unlisten.then((fn) => fn());
-    };
-  }, []);
 
   const closeSettings = useCallback(() => setSettingsOpen(false), []);
 
