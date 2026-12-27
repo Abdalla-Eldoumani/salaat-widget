@@ -1,5 +1,5 @@
 import type { LocationResult, SalaatSettings, UpdateSetting } from '../../types';
-import { cityLabel } from '../../lib/cities';
+import { cityLabel, findCity } from '../../lib/cities';
 import { formatLocationName } from '../../lib/location';
 import Button from '../ui/Button';
 import CityPicker from '../ui/CityPicker';
@@ -16,6 +16,8 @@ interface LocationSectionProps {
 }
 
 export default function LocationSection({ settings, onUpdate, geoLocation, geoDetecting, geoError, onGeoDetect }: LocationSectionProps) {
+  const chosen = findCity(settings.locationName);
+
   return (
     <Section title="Location">
       <Switch
@@ -25,16 +27,16 @@ export default function LocationSection({ settings, onUpdate, geoLocation, geoDe
         onChange={(next) => onUpdate('autoDetectLocation', next)}
       />
       {settings.autoDetectLocation ? (
-        <div className="space-y-1">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-sm text-ink" aria-live="polite">
-              {geoDetecting ? 'Detecting' : geoLocation ? formatLocationName(geoLocation) : settings.locationName}
+        <div>
+          <div className="flex items-center justify-between gap-4">
+            <p className="text-sm" aria-live="polite">
+              {geoDetecting ? 'Looking up your location' : geoLocation ? formatLocationName(geoLocation) : settings.locationName}
             </p>
-            <Button variant="quiet" onClick={onGeoDetect} disabled={geoDetecting}>Refresh</Button>
+            <Button variant="quiet" onClick={onGeoDetect} disabled={geoDetecting}>Look again</Button>
           </div>
           {geoError && !geoDetecting && (
-            <p role="status" className="text-xs text-gold-hi">
-              Could not detect your location ({geoError}). Prayer times use the saved location, {settings.locationName}.
+            <p role="status" className="mt-1 text-[13px] leading-[18px]">
+              Could not look up your location ({geoError}). Prayer times use the saved location, {settings.locationName}.
             </p>
           )}
         </div>
@@ -46,6 +48,7 @@ export default function LocationSection({ settings, onUpdate, geoLocation, geoDe
             await onUpdate('longitude', city.lon);
             await onUpdate('locationName', cityLabel(city));
           }}
+          hint={`Prayer times are shown ${chosen ? `in ${chosen.name} time` : "on this computer's clock"}.`}
         />
       )}
     </Section>
