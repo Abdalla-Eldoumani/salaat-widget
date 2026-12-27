@@ -26,6 +26,18 @@ describe('snapping to an edge', () => {
     expect(classifyDockEdge({ ...pos, ...bar }, monitor)).toBe(edge);
   });
 
+  // A Linux window manager lets a window go past the edge of the screen.
+  it.each([
+    ['top', { x: 900, y: -85 }, 'top'],
+    ['bottom', { x: 900, y: 1040 - 280 + 200 }, 'bottom'],
+    ['left', { x: -120, y: 300 }, 'left'],
+    ['right', { x: 1920 - 240 + 90, y: 300 }, 'right'],
+    ['top and a little over the left', { x: -20, y: -140 }, 'top'],
+    ['left and a little over the top', { x: -140, y: -20 }, 'left'],
+  ])('a widget dropped past the %s edge docks there', (_name, pos, edge) => {
+    expect(classifyDockEdge({ ...pos, width: 240, height: 280 }, monitor)).toBe(edge);
+  });
+
   it('floats when every edge is further than the threshold', () => {
     expect(classifyDockEdge({ x: 700, y: 400, ...bar }, monitor)).toBe('floating');
     expect(calculateSnap({ x: 700, y: 400, ...bar }, monitor)).toBeNull();
