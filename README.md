@@ -2,7 +2,7 @@
 
 The five daily prayer times on the edge of your screen, with a countdown to the next one and the adhan when it comes in. It runs on Windows, macOS and Linux, and it [corrects Asr](#the-asr-fix), which the library it uses can put up to 100 seconds off.
 
-![The widget's three shapes. A bar along the top of the screen, a tall panel down the right side, and a small floating window.](docs/widget.png)
+![The widget's three shapes on a December evening in Calgary. A bar along the top of the screen, a tall panel down the right side, and a small floating window. Behind the times is the sky, black at night, blue by day and amber where the sun comes up and goes down.](docs/widget.png)
 
 The background is today's sky where you are, from midnight to midnight, with a small triangle at now. The bottom of the bar is the horizon. Fajr stands around where the first light comes up, and Isha around where the last of it goes. In Calgary the blue part is short in December and more than twice as long in June.
 
