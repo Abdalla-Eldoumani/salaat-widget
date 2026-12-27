@@ -76,8 +76,21 @@ export function spread(places: number[], sizes: number[], gap: number, min: numb
 // label may lean over either midnight, because in a Helsinki June the last two times crowd against it.
 export const BAR = { lead: 96, length: 456, leanLeft: 4, leanRight: 10 };
 
-// Room for a label in the bar: the widest of its name, its Arabic name and 12:58.
-const LABEL_WIDTHS: Record<PrayerName, number> = { fajr: 34, sunrise: 41, dhuhr: 34, asr: 34, maghrib: 41, isha: 37 };
+// The lines of a label in pixels: its name, its Arabic name, and a time of four or five characters.
+const NAME_WIDTHS: Record<PrayerName, [latin: number, arabic: number]> = {
+  fajr: [19, 30],
+  sunrise: [38, 41],
+  dhuhr: [30, 30],
+  asr: [17, 33],
+  maghrib: [41, 40],
+  isha: [21, 37],
+};
+
+export function labelWidth(name: PrayerName, clock: string, latinOnly = false): number {
+  const [latin, arabic] = NAME_WIDTHS[name];
+  return Math.max(latin, latinOnly ? 0 : arabic, clock.length > 4 ? 34 : 27);
+}
+
 const LABEL_GAP = 5;
 
 // Where a time stands on an ordinary day. A prayer the Sun gives no time for keeps its label there.
@@ -89,9 +102,8 @@ export function shareOfPrayer({ name, time }: PrayerTime, day: Stretch): number 
 
 // The room every label gets on a strip `length` pixels long: its middle, counted from midnight, and
 // its width up to its neighbours.
-export function placeLabels(prayers: PrayerTime[], day: Stretch, length: number, leanLeft: number, leanRight: number) {
+export function placeLabels(prayers: PrayerTime[], widths: number[], day: Stretch, length: number, leanLeft: number, leanRight: number) {
   const marks = prayers.map((prayer) => shareOfPrayer(prayer, day) * length);
-  const widths = prayers.map(({ name }) => LABEL_WIDTHS[name]);
   const middles = spread(marks, widths, LABEL_GAP, -leanLeft, length + leanRight, weights(prayers));
   return middles.map((middle, i) => ({ middle, width: widths[i] + LABEL_GAP }));
 }
