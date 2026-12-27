@@ -14,8 +14,8 @@ import NextPrayer from './NextPrayer';
 
 const { width: WIDTH, height: HEIGHT } = WIDGET_DIMENSIONS.vertical;
 // The countdown stands above the first midnight and the buttons below the last.
-const LEAD = 68;
-const LENGTH = 316;
+const LEAD = 71;
+const LENGTH = 313;
 const ROW = 18;
 // The times end 38 pixels before the horizon, which is the right edge.
 const WORDS_END = 38 / WIDTH;
@@ -62,7 +62,7 @@ export default function Sidebar({ onSettingsOpen, ...props }: WidgetViewProps) {
         })}
       </ol>
       <Now upright at={LEAD + shareOf(now, day) * LENGTH} onLight={arrived !== null} />
-      <NextPrayer {...props} className="start-3 top-2.5" small="text-sm leading-[18px]" large="text-[26px] leading-[30px]" />
+      <NextPrayer {...props} className="start-3 top-2.5 text-[11px]" small="text-sm leading-[18px]" large="text-[26px] leading-[30px]" />
       <Controls onSettingsOpen={onSettingsOpen} className="bottom-1.5 start-1.5 gap-1" />
     </>
   );
