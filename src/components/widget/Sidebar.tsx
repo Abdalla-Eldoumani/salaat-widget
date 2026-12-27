@@ -22,7 +22,7 @@ const WORDS_END = 38 / WIDTH;
 
 // Down the left or right side: today's sky standing up, with the horizon at its right edge.
 export default function Sidebar({ onSettingsOpen, ...props }: WidgetViewProps) {
-  const { prayers, currentPrayer, now, day, latitude, longitude } = props.view;
+  const { prayers, currentPrayer, arrived, now, day, latitude, longitude } = props.view;
   const { start, end } = day;
 
   const sunAt = useMemo(() => {
@@ -48,7 +48,7 @@ export default function Sidebar({ onSettingsOpen, ...props }: WidgetViewProps) {
             <li key={prayer.name} aria-current={status === 'current' ? 'time' : undefined}>
               {!isInvalidTime(prayer.time) && <Tick upright at={LEAD + shareOf(prayer.time.getTime(), day) * LENGTH} faint={behind} />}
               <div
-                className={`place absolute start-0 top-0 flex h-[18px] w-[166px] items-baseline gap-1.5 rounded-e-[4px] pe-1 ps-3 leading-[21px] whitespace-nowrap ${prayer.name === props.arrived ? 'is-lit' : ''}`}
+                className={`place absolute start-0 top-0 flex h-[18px] w-[166px] items-baseline gap-1.5 rounded-e-[4px] pe-1 ps-3 leading-[21px] whitespace-nowrap ${prayer.name === arrived ? 'is-lit' : ''}`}
                 style={{ transform: `translateY(${middle - ROW / 2}px)`, opacity: behind ? quietWhite(skyColour(sun, WORDS_END * 90)) : 1 }}
               >
                 <span className={strong ? 'font-medium' : ''}>{prayer.displayName}</span>
@@ -61,7 +61,7 @@ export default function Sidebar({ onSettingsOpen, ...props }: WidgetViewProps) {
           );
         })}
       </ol>
-      <Now upright at={LEAD + shareOf(now, day) * LENGTH} onLight={props.arrived !== null} />
+      <Now upright at={LEAD + shareOf(now, day) * LENGTH} onLight={arrived !== null} />
       <NextPrayer {...props} className="start-3 top-2.5" small="text-sm leading-[18px]" large="text-[26px] leading-[30px]" />
       <Controls onSettingsOpen={onSettingsOpen} className="bottom-1.5 start-1.5 gap-1" />
     </>
