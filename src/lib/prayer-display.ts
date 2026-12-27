@@ -1,4 +1,5 @@
 import type { PrayerName, PrayerTime } from '../types';
+import { ARRIVAL_MS } from './constants';
 import { isInvalidTime } from './prayer-calculator';
 
 export type PrayerStatus = 'passed' | 'current' | 'upcoming' | 'unavailable';
@@ -17,7 +18,7 @@ export function prayerStatus(prayers: PrayerTime[], name: PrayerName, currentPra
 // The prayer that came in less than a minute ago. Its place is lit for that long.
 export function arrivedPrayer(prayers: PrayerTime[], now: Date): PrayerName | null {
   const since = (p: PrayerTime) => now.getTime() - p.time.getTime();
-  return prayers.find((p) => p.hasAdhan && since(p) >= 0 && since(p) < 60_000)?.name ?? null;
+  return prayers.find((p) => p.hasAdhan && since(p) >= 0 && since(p) < ARRIVAL_MS)?.name ?? null;
 }
 
 export interface Clock {
