@@ -1,7 +1,8 @@
 import { useState, useEffect, useMemo } from 'react';
 import { invoke } from '@tauri-apps/api/core';
-import type { PrayerTimeResult, PrayerName, CalculationMethodName, MadhabName, HighLatitudeRuleName } from '../types';
+import type { CalculationMethodName, DaySchedule, DayView, HighLatitudeRuleName, MadhabName, PrayerName } from '../types';
 import { calculateDaySchedule, calendarDay, msUntilRefresh, resolvePrayerState, toSchedulerEntries } from '../lib/prayer-calculator';
+import { wholeDay } from '../lib/strip';
 
 interface UsePrayerTimesOptions {
   latitude: number;
@@ -10,14 +11,9 @@ interface UsePrayerTimesOptions {
   method: CalculationMethodName;
   madhab: MadhabName;
   highLatitudeRule?: HighLatitudeRuleName;
-  adhanEnabled: boolean;
-  mutedPrayers: PrayerName[];
-  notificationsEnabled: boolean;
 }
 
-export function usePrayerTimes(options: UsePrayerTimesOptions): PrayerTimeResult {
-  const { latitude, longitude, timeZone, method, madhab, highLatitudeRule, adhanEnabled, mutedPrayers, notificationsEnabled } = options;
-
+export function usePrayerTimes({ latitude, longitude, timeZone, method, madhab, highLatitudeRule }: UsePrayerTimesOptions): DayView {
   const [now, setNow] = useState(() => new Date());
   const today = calendarDay(now, timeZone).getTime();
 
@@ -26,8 +22,7 @@ export function usePrayerTimes(options: UsePrayerTimesOptions): PrayerTimeResult
     () => calculateDaySchedule(latitude, longitude, new Date(today), method, madhab, highLatitudeRule),
     [latitude, longitude, today, method, madhab, highLatitudeRule],
   );
-
-  const state = useMemo(() => resolvePrayerState(schedule, now), [schedule, now]);
+  const day = useMemo(() => wholeDay(new Date(today), timeZone), [today, timeZone]);
 
   // One timer, re-armed after every tick: it fires at the next prayer or midnight, and at
   // least once a minute so a wake from sleep is corrected within that minute.
@@ -44,10 +39,22 @@ export function usePrayerTimes(options: UsePrayerTimesOptions): PrayerTimeResult
     return () => document.removeEventListener('visibilitychange', onVisible);
   }, []);
 
-  useEffect(() => {
-    const entries = toSchedulerEntries(schedule, { adhanEnabled, mutedPrayers, notificationsEnabled });
-    invoke('set_prayer_times', { times: entries }).catch((err) => console.error('set_prayer_times failed', err));
-  }, [schedule, adhanEnabled, mutedPrayers, notificationsEnabled]);
+  return useMemo(
+    () => ({ ...schedule, ...resolvePrayerState(schedule, now), latitude, longitude, day, now: now.getTime() }),
+    [schedule, latitude, longitude, day, now],
+  );
+}
 
-  return useMemo(() => ({ prayers: schedule.prayers, ...state }), [schedule, state]);
+interface AnnounceOptions {
+  adhanEnabled: boolean;
+  mutedPrayers: PrayerName[];
+  notificationsEnabled: boolean;
+}
+
+// Hands the day to the Rust side, which waits for each prayer even while the widget is hidden.
+export function useAnnouncements({ prayers, nextFajr }: DaySchedule, { adhanEnabled, mutedPrayers, notificationsEnabled }: AnnounceOptions): void {
+  useEffect(() => {
+    const times = toSchedulerEntries({ prayers, nextFajr }, { adhanEnabled, mutedPrayers, notificationsEnabled });
+    invoke('set_prayer_times', { times }).catch((err) => console.error('set_prayer_times failed', err));
+  }, [prayers, nextFajr, adhanEnabled, mutedPrayers, notificationsEnabled]);
 }
