@@ -90,7 +90,7 @@ The colours are a table of 16 heights of the Sun by 6 heights in the sky, blende
 
 `sky.test.ts` holds the table to two rules. No part of the sky gets darker while the Sun climbs, and white words where the strip has them keep a contrast of at least 4.5 to 1. Prayers that have passed are drawn in `quietWhite()`, the faintest white that still reads there.
 
-`strip.ts` puts each prayer's tick at its exact time. The words under the ticks have to fit beside each other, so `placeLabels()` moves them as little as it can. In the bar a tick can stand up to 10 pixels outside its own words, and that happens on a few midsummer days in Helsinki and Oslo. After midnight, while last night's Isha is still to come, it can share the first pixels of the bar with Fajr, and Fajr's words then stand up to 34 pixels beside their tick.
+`strip.ts` puts each prayer's tick at its exact time. The words under the ticks have to fit beside each other, so `placeLabels()` moves them as little as it can. In the bar a tick can stand up to 10 pixels outside its own words, and that happens in Helsinki and Oslo from the end of May to the middle of July. After midnight, while last night's Isha is still to come, it can share the first pixels of the bar with Fajr, and Fajr's words then stand up to 34 pixels beside their tick.
 
 Tonight's Isha can fall after midnight in summer. The strip ends at midnight, so its tick stands at the end. When the new day begins, last night's Isha moves to its real place near the start of the strip and stays there until its minute is over. Then the label goes back to the end for tonight's. Maghrib does the same where the Sun sets after midnight.
 
