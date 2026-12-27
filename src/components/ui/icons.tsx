@@ -1,15 +1,17 @@
+import type { ReactNode } from 'react';
+
 interface IconProps {
   className?: string;
 }
 
-function Icon({ className = 'size-[18px]', children }: IconProps & { children: React.ReactNode }) {
+// One set, drawn on a 16 pixel grid because that is the size they are shown at.
+function Icon({ className = 'size-4', children }: IconProps & { children: ReactNode }) {
   return (
     <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
+      viewBox="0 0 16 16"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.75"
+      strokeWidth="1.5"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
@@ -20,11 +22,12 @@ function Icon({ className = 'size-[18px]', children }: IconProps & { children: R
   );
 }
 
-export function GearIcon(props: IconProps) {
+export function SettingsIcon(props: IconProps) {
   return (
     <Icon {...props}>
-      <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" />
-      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
+      <path d="M2 5h6.25M12 5h2M2 11h2M7.75 11H14" />
+      <circle cx="10.1" cy="5" r="1.85" />
+      <circle cx="5.9" cy="11" r="1.85" />
     </Icon>
   );
 }
@@ -32,8 +35,7 @@ export function GearIcon(props: IconProps) {
 export function SpeakerIcon(props: IconProps) {
   return (
     <Icon {...props}>
-      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-      <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07" />
+      <path d="M7.5 3.25 4.5 6H2v4h2.5l3 2.75zM10 6a2.8 2.8 0 0 1 0 4M12.1 4.1a5.5 5.5 0 0 1 0 7.8" />
     </Icon>
   );
 }
@@ -41,9 +43,7 @@ export function SpeakerIcon(props: IconProps) {
 export function SpeakerMutedIcon(props: IconProps) {
   return (
     <Icon {...props}>
-      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-      <line x1="23" y1="9" x2="17" y2="15" />
-      <line x1="17" y1="9" x2="23" y2="15" />
+      <path d="M7.5 3.25 4.5 6H2v4h2.5l3 2.75zM10.5 6.25l3.5 3.5M14 6.25l-3.5 3.5" />
     </Icon>
   );
 }
@@ -51,7 +51,7 @@ export function SpeakerMutedIcon(props: IconProps) {
 export function MinusIcon(props: IconProps) {
   return (
     <Icon {...props}>
-      <line x1="5" y1="12" x2="19" y2="12" />
+      <path d="M3.5 8h9" />
     </Icon>
   );
 }
@@ -59,8 +59,7 @@ export function MinusIcon(props: IconProps) {
 export function CloseIcon(props: IconProps) {
   return (
     <Icon {...props}>
-      <line x1="6" y1="6" x2="18" y2="18" />
-      <line x1="18" y1="6" x2="6" y2="18" />
+      <path d="m4 4 8 8M12 4l-8 8" />
     </Icon>
   );
 }
@@ -68,7 +67,7 @@ export function CloseIcon(props: IconProps) {
 export function ChevronIcon(props: IconProps) {
   return (
     <Icon {...props}>
-      <polyline points="6 9 12 15 18 9" />
+      <path d="m4 6.25 4 4 4-4" />
     </Icon>
   );
 }
