@@ -1,5 +1,5 @@
 import type { SalaatSettings, UpdateSetting } from '../../types';
-import Choice from '../ui/Choice';
+import Option from '../ui/Option';
 import Section from '../ui/Section';
 import Switch from '../ui/Switch';
 
@@ -8,30 +8,32 @@ interface DisplaySectionProps {
   onUpdate: UpdateSetting;
 }
 
-const FORMATS = ['12h', '24h'] as const;
+const FORMATS = [
+  { value: '12h', label: '12-hour' },
+  { value: '24h', label: '24-hour' },
+] as const;
 
 export default function DisplaySection({ settings, onUpdate }: DisplaySectionProps) {
   return (
     <Section title="Display">
-      <fieldset className="space-y-1">
-        <legend className="text-xs text-muted">Time format</legend>
-        <div className="grid grid-cols-2 gap-2">
-          {FORMATS.map((format) => (
-            <Choice
-              key={format}
+      <fieldset>
+        <legend className="mb-0.5 text-sm font-medium">Time format</legend>
+        <div className="flex gap-8">
+          {FORMATS.map(({ value, label }) => (
+            <Option
+              key={value}
+              type="radio"
               name="time-format"
-              value={format}
-              checked={settings.timeFormat === format}
-              onSelect={() => onUpdate('timeFormat', format)}
-              solid
-            >
-              {format}
-            </Choice>
+              checked={settings.timeFormat === value}
+              onChange={() => onUpdate('timeFormat', value)}
+              label={label}
+            />
           ))}
         </div>
       </fieldset>
       <Switch
         label="Show time to the next prayer"
+        hint="When it's off, the widget shows when the next prayer is."
         checked={settings.showCountdown}
         onChange={(next) => onUpdate('showCountdown', next)}
       />
