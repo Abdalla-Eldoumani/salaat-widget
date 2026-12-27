@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import type { CalculationMethodName, DaySchedule, MadhabName, PrayerName } from '../types';
-import { calculateDaySchedule, calendarDay, resolvePrayerState, toSchedulerEntries } from './prayer-calculator';
+import type { CalculationMethodName, DaySchedule, HighLatitudeRuleName, MadhabName, PrayerName } from '../types';
+import { CITIES } from './cities';
+import { HIGH_LATITUDE_RULES } from './constants';
+import { suggestMethod } from './location';
+import { calculateDaySchedule, calendarDay, prayersAt, resolvePrayerState, toSchedulerEntries } from './prayer-calculator';
+import { arrivedPrayer } from './prayer-display';
+import { wholeDay } from './strip';
 
 // Expected values come from outside this codebase so they cannot repeat a mistake made in it:
 // - AlAdhan timetable (api.aladhan.com, v1 timings endpoint), fetched 2026-10-09. Method ids:
@@ -222,11 +227,11 @@ describe('scheduler entries', () => {
   const schedule = calculateDaySchedule(MAKKAH.lat, MAKKAH.lon, localDate('2026-10-09'), 'ISNA', 'Shafi');
   const prefs = { adhanEnabled: true, mutedPrayers: [] as PrayerName[], notificationsEnabled: true };
 
-  it('lists the five prayers and tomorrow\'s Fajr, never sunrise', () => {
+  it('lists last evening, the five prayers and tomorrow\'s Fajr, never sunrise', () => {
     const entries = toSchedulerEntries(schedule, prefs);
-    expect(entries.map((e) => e.name)).toEqual(['fajr', 'dhuhr', 'asr', 'maghrib', 'isha', 'fajr']);
+    expect(entries.map((e) => e.name)).toEqual(['maghrib', 'isha', 'fajr', 'dhuhr', 'asr', 'maghrib', 'isha', 'fajr']);
     const expected = instant('2026-10-10', MAKKAH_NEXT_DAY_FAJR, MAKKAH.utcOffset);
-    expect(Math.abs(Date.parse(entries[5].time) - expected)).toBeLessThanOrEqual(MINUTE);
+    expect(Math.abs(Date.parse(entries[7].time) - expected)).toBeLessThanOrEqual(MINUTE);
   });
 
   it('applies the adhan, mute and notification preferences', () => {
@@ -317,4 +322,106 @@ describe('high latitude rule', () => {
     expect(twilight(ushuaia, 'MiddleOfTheNight', '2026-12-21')).not.toEqual(twilight(ushuaia, 'SeventhOfTheNight', '2026-12-21'));
     expect(twilight(ushuaia, undefined, '2026-12-21')).toEqual(twilight(ushuaia, 'SeventhOfTheNight', '2026-12-21'));
   });
+});
+
+describe('an evening that goes past midnight', () => {
+  const prefs = { adhanEnabled: true, mutedPrayers: [] as PrayerName[], notificationsEnabled: true };
+  const at = (local: string) => new Date(`${local}-06:00`);
+  // Calgary on the longest days, on the calendar day that `now` falls on.
+  const calgary = (now: Date, rule: HighLatitudeRuleName = 'MiddleOfTheNight') =>
+    calculateDaySchedule(51.0447, -114.0719, calendarDay(now, 'America/Edmonton'), 'ISNA', 'Shafi', rule);
+  const next = (now: Date, rule?: HighLatitudeRuleName) => {
+    const { nextPrayer, nextPrayerTime } = resolvePrayerState(calgary(now, rule), now);
+    return [nextPrayer, nextPrayerTime!.getTime()];
+  };
+  const isha = timeOf(calgary(at('2026-06-21T12:00')), 'isha');
+  const names = (now: Date, rule?: HighLatitudeRuleName) => prayersAt(calgary(now, rule), now).map((p) => p.name);
+  const OWN_SIX = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
+
+  it('keeps last night\'s Isha as the next prayer after midnight, at the time it always had', () => {
+    expect(Math.abs(isha - at('2026-06-22T00:58').getTime())).toBeLessThan(MINUTE);
+    expect(next(at('2026-06-21T23:59'))).toEqual(['isha', isha]);
+    expect(next(at('2026-06-22T00:00'))).toEqual(['isha', isha]);
+    expect(next(at('2026-06-22T00:30'))).toEqual(['isha', isha]);
+    expect(names(at('2026-06-22T00:30'))).toEqual(['isha', 'fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib']);
+  });
+
+  it('lets it come in, and gives its place back to tonight\'s a minute later', () => {
+    const during = new Date(isha + 20 * SECOND);
+    const after = new Date(isha + MINUTE);
+    expect(arrivedPrayer(prayersAt(calgary(during), during), during)).toBe('isha');
+    expect(next(during)[0]).toBe('fajr');
+    expect(arrivedPrayer(prayersAt(calgary(after), after), after)).toBeNull();
+    expect(names(after)).toEqual(OWN_SIX);
+  });
+
+  it('changes nothing on a night whose Isha is before midnight', () => {
+    const now = at('2026-06-22T00:30');
+    expect(next(now, 'SeventhOfTheNight')[0]).toBe('fajr');
+    expect(prayersAt(calgary(now, 'SeventhOfTheNight'), now)).toEqual(calgary(now, 'SeventhOfTheNight').prayers);
+    expect(next(at('2026-12-22T00:30'))[0]).toBe('fajr');
+    expect(names(at('2026-12-22T00:30'))).toEqual(OWN_SIX);
+  });
+
+  it('goes by the new settings when they change after midnight', () => {
+    const now = at('2026-06-22T00:30');
+    const ringsAt = (rule: HighLatitudeRuleName, muted: PrayerName[] = []) =>
+      toSchedulerEntries(calgary(now, rule), { ...prefs, mutedPrayers: muted }).filter((e) => e.name === 'isha' && Date.parse(e.time) > now.getTime() && Date.parse(e.time) < now.getTime() + DAY / 2);
+    // Another preference leaves the time alone, to the millisecond, so the scheduler knows it's the same Isha.
+    expect(ringsAt('MiddleOfTheNight').map((e) => [Date.parse(e.time), e.hasAdhan])).toEqual([[isha, true]]);
+    expect(ringsAt('MiddleOfTheNight', ['isha']).map((e) => [Date.parse(e.time), e.hasAdhan])).toEqual([[isha, false]]);
+    // By this rule last night's Isha was at 22:59, so there's none left to wait for.
+    expect(ringsAt('SeventhOfTheNight')).toEqual([]);
+    expect(next(now, 'SeventhOfTheNight')[0]).toBe('fajr');
+  });
+
+  // On the longest days the twilight in Copenhagen never ends. The middle of one night is then the
+  // limit for Isha and the middle of the next one for Fajr, and the two can cross.
+  it('waits for Isha first even where Fajr is two minutes before it', () => {
+    const copenhagen = (now: Date) => calculateDaySchedule(55.6761, 12.5683, calendarDay(now, 'Europe/Copenhagen'), 'MuslimWorldLeague', 'Shafi', 'MiddleOfTheNight');
+    const midnight = new Date('2026-07-11T00:00+02:00');
+    const { lastEvening, prayers } = copenhagen(midnight);
+    const [lastIsha, fajr] = [lastEvening[1].time.getTime(), prayers[0].time.getTime()];
+    expect(lastIsha).toBeGreaterThan(fajr);
+    const state = (time: number) => resolvePrayerState(copenhagen(new Date(time)), new Date(time));
+    expect(state(midnight.getTime()).nextPrayer).toBe('isha');
+    expect(state(fajr + 20 * SECOND)).toMatchObject({ currentPrayer: 'fajr', nextPrayer: 'isha' });
+    expect(state(lastIsha + 20 * SECOND)).toMatchObject({ currentPrayer: 'fajr', nextPrayer: 'sunrise' });
+  });
+
+  it('does the same for Maghrib where the Sun sets after midnight', () => {
+    const reykjavik = (now: Date) => calculateDaySchedule(64.1466, -21.9426, calendarDay(now, 'Atlantic/Reykjavik'), 'MuslimWorldLeague', 'Shafi');
+    const nextAt = (time: string) => resolvePrayerState(reykjavik(new Date(time)), new Date(time)).nextPrayer;
+    expect(['2026-06-21T23:50Z', '2026-06-22T00:01Z', '2026-06-22T00:10Z', '2026-06-22T00:40Z'].map(nextAt)).toEqual(['maghrib', 'maghrib', 'isha', 'fajr']);
+  });
+
+  // What the scheduler rings over a whole summer. Every day it holds that day's list, from midnight to
+  // midnight on the city's clock, and it never rings the same prayer at the same second twice.
+  it('loses no Maghrib and no Isha of a northern summer and rings none twice', () => {
+    const north = CITIES.filter((city) => city.lat > 45);
+    const places = [...north, { name: 'Reykjavik', countryCode: 'IS', lat: 64.1466, lon: -21.9426, timeZone: 'Atlantic/Reykjavik' }];
+    const days = Array.from({ length: 125 }, (_, i) => new Date(2026, 3, 30 + i));
+    const wrong: string[] = [];
+    let late = 0;
+    for (const { name, countryCode, lat, lon, timeZone } of places) {
+      const windows = days.map((day) => wholeDay(day, timeZone));
+      for (const { value: rule } of HIGH_LATITUDE_RULES) {
+        const schedules = days.map((day) => calculateDaySchedule(lat, lon, day, suggestMethod(countryCode) ?? 'MuslimWorldLeague', 'Shafi', rule));
+        const rung = schedules.flatMap((schedule, i) =>
+          toSchedulerEntries(schedule, prefs)
+            .filter((e) => e.name === 'maghrib' || e.name === 'isha')
+            .map((e) => ({ key: `${e.name} ${Math.floor(Date.parse(e.time) / SECOND)}`, time: Date.parse(e.time) }))
+            .filter(({ time }) => time >= windows[i].start && time < windows[i].end),
+        );
+        const due = schedules.flatMap(({ prayers }) => prayers.slice(4)).map((p) => `${p.name} ${Math.floor(p.time.getTime() / SECOND)}`);
+        late += schedules.filter(({ prayers }, i) => prayers[5].time.getTime() >= windows[i].end).length;
+        // The first day's list begins with the evening before it, and the last day's evening can ring a day later.
+        const inside = (key: string) => Number(key.split(' ')[1]) * SECOND >= windows[1].start && Number(key.split(' ')[1]) * SECOND < windows[days.length - 1].start;
+        const heard = [...new Set(rung.map(({ key }) => key))].filter(inside).sort();
+        if (heard.join() !== due.filter(inside).sort().join()) wrong.push(`${name}, ${rule}`);
+      }
+    }
+    expect(late).toBeGreaterThan(1000);
+    expect(wrong).toEqual([]);
+  }, 60_000);
 });
