@@ -36,11 +36,11 @@ export default function AdhanSound({ name, onChosen, notificationsEnabled }: Adh
     : `The app comes without a recording. Choose an MP3, WAV, OGG or FLAC file. Until then ${until}.`;
 
   return (
-    <div className="space-y-1">
-      <div className="flex min-h-11 items-center justify-between gap-4">
+    <div>
+      <div className="flex items-center justify-between gap-4 text-sm leading-5">
         <div className="min-w-0">
-          <p className="text-sm text-ink">Adhan sound</p>
-          <p className="truncate text-xs text-muted" title={name ?? undefined}>{name ?? 'No file chosen'}</p>
+          <p className="font-medium">Adhan sound</p>
+          <p className="truncate" title={name ?? undefined}>{name ?? 'No file chosen'}</p>
         </div>
         <Button
           variant="quiet"
@@ -63,8 +63,8 @@ export default function AdhanSound({ name, onChosen, notificationsEnabled }: Adh
           if (file) save(file);
         }}
       />
-      {problem && <p role="alert" className="text-xs text-gold-hi">{problem}</p>}
-      <p className="text-xs text-faint">{hint}</p>
+      {problem && <p role="alert" className="mt-1 text-[13px] leading-[18px]">{problem}</p>}
+      <p className="mt-0.5 text-[13px] leading-[18px] text-soft">{hint}</p>
     </div>
   );
 }
