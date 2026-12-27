@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import type { CalculationMethodName, DaySchedule, DayView, HighLatitudeRuleName, MadhabName, PrayerName } from '../types';
 import { watchClock } from '../lib/clock';
-import { calculateDaySchedule, calendarDay, resolvePrayerState, toSchedulerEntries } from '../lib/prayer-calculator';
+import { calculateDaySchedule, calendarDay, prayersAt, resolvePrayerState, toSchedulerEntries } from '../lib/prayer-calculator';
 import { arrivedPrayer } from '../lib/prayer-display';
 import { wholeDay } from '../lib/strip';
 
@@ -30,18 +30,19 @@ export function usePrayerTimes({ latitude, longitude, timeZone, method, madhab, 
   );
   const day = useMemo(() => wholeDay(new Date(today), timeZone), [today, timeZone]);
 
-  return useMemo(
-    () => ({
-      ...schedule,
+  return useMemo(() => {
+    const prayers = prayersAt(schedule, now);
+    return {
+      schedule,
+      prayers,
       ...resolvePrayerState(schedule, now),
-      arrived: arrivedPrayer(schedule.prayers, now),
+      arrived: arrivedPrayer(prayers, now),
       latitude,
       longitude,
       day,
       now: now.getTime(),
-    }),
-    [schedule, latitude, longitude, day, now],
-  );
+    };
+  }, [schedule, latitude, longitude, day, now]);
 }
 
 interface AnnounceOptions {
@@ -51,9 +52,9 @@ interface AnnounceOptions {
 }
 
 // Hands the day to the Rust side, which waits for each prayer even while the widget is hidden.
-export function useAnnouncements({ prayers, nextFajr }: DaySchedule, { adhanEnabled, mutedPrayers, notificationsEnabled }: AnnounceOptions): void {
+export function useAnnouncements(schedule: DaySchedule, { adhanEnabled, mutedPrayers, notificationsEnabled }: AnnounceOptions): void {
   useEffect(() => {
-    const times = toSchedulerEntries({ prayers, nextFajr }, { adhanEnabled, mutedPrayers, notificationsEnabled });
+    const times = toSchedulerEntries(schedule, { adhanEnabled, mutedPrayers, notificationsEnabled });
     invoke('set_prayer_times', { times }).catch((err) => console.error('set_prayer_times failed', err));
-  }, [prayers, nextFajr, adhanEnabled, mutedPrayers, notificationsEnabled]);
+  }, [schedule, adhanEnabled, mutedPrayers, notificationsEnabled]);
 }
