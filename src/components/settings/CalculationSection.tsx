@@ -10,8 +10,8 @@ interface CalculationSectionProps {
 }
 
 const MADHABS: { value: MadhabName; label: string; hint: string }[] = [
-  { value: 'Shafi', label: 'Shafi', hint: 'Standard shadow' },
-  { value: 'Hanafi', label: 'Hanafi', hint: 'Double shadow' },
+  { value: 'Shafi', label: "Shafi'i", hint: 'One length of shadow, also Maliki and Hanbali' },
+  { value: 'Hanafi', label: 'Hanafi', hint: 'Two lengths of shadow' },
 ];
 
 export default function CalculationSection({ settings, onUpdate }: CalculationSectionProps) {
@@ -54,7 +54,7 @@ export default function CalculationSection({ settings, onUpdate }: CalculationSe
         label="High latitude rule"
         value={settings.highLatitudeRule}
         onChange={(next) => onUpdate('highLatitudeRule', next as HighLatitudeRuleName)}
-        hint="Places Fajr and Isha where twilight is very long or never ends. Automatic uses the seventh of the night above 48° latitude and the middle of the night elsewhere."
+        hint="Places Fajr and Isha where twilight is very long or never ends. Automatic uses the seventh of the night above 48° latitude and the middle of the night elsewhere. Compare it with your mosque's timetable."
       >
         {HIGH_LATITUDE_RULES.map(({ value, label }) => (
           <option key={value} value={value}>{label}</option>
