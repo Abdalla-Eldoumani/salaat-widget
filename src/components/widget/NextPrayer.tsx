@@ -10,10 +10,12 @@ type NextPrayerProps = Pick<WidgetViewProps, 'view' | 'showCountdown' | 'timeFor
   // The sizes of the two lines above that one.
   small: string;
   large: string;
+  // Added while the city's name is there.
+  cityClass?: string;
 };
 
 // The largest words in the widget: which prayer comes next and how long until it.
-export default function NextPrayer({ view, showCountdown, timeFormat, city, className, small, large }: NextPrayerProps) {
+export default function NextPrayer({ view, showCountdown, timeFormat, city, className, small, large, cityClass = '' }: NextPrayerProps) {
   const { arrived, nextPrayer, nextPrayerTime } = view;
   const now = new Date(view.now);
   const elsewhere = city && formatClock(now, '24h', city.timeZone).clock !== formatClock(now, '24h').clock;
@@ -41,7 +43,7 @@ export default function NextPrayer({ view, showCountdown, timeFormat, city, clas
   }
 
   return (
-    <div className={`absolute text-white ${className}`}>
+    <div className={`absolute text-white ${className} ${elsewhere ? cityClass : ''}`}>
       {words}
       {elsewhere && <p className="leading-[13px]">{city.name} time</p>}
     </div>
