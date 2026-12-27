@@ -32,22 +32,28 @@ src/
 ├── main.tsx                 Mounts App inside the error boundary
 ├── hooks/
 │   ├── usePrayerTimes.ts    Calculates the day, tracks the clock, pushes times to the backend
+│   ├── useGlide.ts          Eases the preview from one city's sky to the next
 │   ├── useCountdown.ts      Ticks every second, formats "2h 15m"
 │   ├── useWindowDock.ts     Snap-to-edge logic, layout switching, window placement
 │   ├── useSettings.ts       LazyStore wrapper, loads/saves settings
 │   └── useGeolocation.ts    IP-based location via ipapi.co
 ├── components/
-│   ├── Page.tsx             Framed ground shared by every screen
+│   ├── Frame.tsx            Ground, corners and edge shared by every screen
 │   ├── ErrorBoundary.tsx    Message and reload button after a render error
 │   ├── DesktopOnly.tsx      Notice shown when the page is opened outside Tauri
+│   ├── sky/                 The sky, its marks, and the strip with a day of prayers on it
 │   ├── widget/              Bar, Sidebar, Compact layouts and their parts
 │   ├── onboarding/          Three-step first-launch flow
 │   ├── settings/            Settings panel, one file per section
-│   └── ui/                  Buttons, switch, select, radio choice, city picker, ornaments
+│   └── ui/                  Buttons, switch, select, radio and checkbox, city picker, icons
 ├── lib/
 │   ├── prayer-calculator.ts Maps settings to adhan-js; picks the current and next prayer
 │   ├── prayer-display.ts    Status, clock text and remaining-time formatting
+│   ├── sun.ts               The Sun's height at a moment
+│   ├── sky.ts               The colour of the sky for a height of the Sun; paints it on a canvas
+│   ├── strip.ts             Where a day's times and their labels stand on the strip
 │   ├── dock-engine.ts       Pure math: edge detection, snap positions, frames
+│   ├── drag.ts              Starts a window drag from anything that is not a control
 │   ├── monitor.ts           Monitor and window geometry through the Tauri API
 │   ├── location.ts          Parses ipapi.co responses; decides when to save a location
 │   ├── constants.ts         Defaults, method metadata, prayer names, sizes
@@ -68,6 +74,26 @@ The widget has three visual layouts, picked by dock position:
 
 `useWindowDock` listens for the window's native `onMoved` events. When the window stops moving for 200ms, it runs edge detection: if the window is within 40 logical pixels of any edge it snaps and switches layout, otherwise it falls back to the floating compact size. While settings or onboarding is open the hook enlarges the window for that screen and stops watching moves, and when the overlay closes it puts the widget back at its dock frame instead of running snap detection from the inflated size. A window left on a monitor that no longer exists is moved to the primary monitor at startup. Window resizing is deferred to a `useEffect` so React re-renders the correct layout component before the window changes size (prevents a flash of the wrong layout during transitions).
 
+### The sky
+
+Every shape shows a strip of sky. Its length is time. Its depth is how far up you look, from the horizon at the bottom edge to straight overhead at the top. In the tall panel the day runs down and the horizon is the right edge. The bar and the panel hold the whole day from midnight to midnight, and the small window holds the part from the last prayer to the next.
+
+`sunHeight()` in `sun.ts` gives the Sun's height for a moment and a place. `skyColour()` in `sky.ts` turns that height and a height in the sky into a colour, and `paintSky()` fills a canvas with it. It adds a grain of one step to every pixel, because the dark parts show stripes without it.
+
+The colours are a table of 16 heights of the Sun by 6 heights in the sky, blended in OKLab. They come from three places:
+
+- A simulation of sunlight scattering in clear air, a thin haze and ozone, with the constants of [Eric Bruneton's atmosphere model](https://ebruneton.github.io/precomputed_atmospheric_scattering/).
+- Photographs of real twilight to check it against, among them [a keogram](https://doi.org/10.5281/zenodo.5828349) by Cees Bassa that shows the sky over a Dutch village on every day of 2021.
+- Changes by hand. The horizon is more amber than the simulation made it and the day is a fresher blue. A real noon sky is tens of millions of times brighter than a dark night, so the table keeps the order of the brightness and not the amounts.
+
+`sky.test.ts` holds the table to two rules. No part of the sky gets darker while the Sun climbs, and white words where the strip has them keep a contrast of at least 4.5 to 1. Prayers that have passed are drawn in `quietWhite()`, the faintest white that still reads there.
+
+`strip.ts` puts each prayer's tick at its exact time. The words under the ticks have to fit beside each other, so `placeLabels()` moves them as little as it can. In the bar a tick can stand up to 10 pixels outside its own words, and that happens on a few midsummer days in Helsinki and Oslo.
+
+The ticks follow the calculated times and not the light. Where the high latitude rule moves Isha earlier than the method's angle, the tick stands in a sky that still has light in it.
+
+When a prayer comes in, `App` marks it as arrived for a minute, and its words stand on white for that long. Nothing else in the widget moves except the triangle at now. Setup and settings show the same strip across the top, and `useGlide` turns it into the new city's sky in half a second, or at once when the system asks for less motion.
+
 ### Prayer time flow
 
 1. `usePrayerTimes` calls `calculateDaySchedule()` from `prayer-calculator.ts` for the current calendar day. For a city picked by hand that is the day on the city's clock, which can be a day away from this computer's
@@ -77,7 +103,7 @@ The widget has three visual layouts, picked by dock position:
    - `hasAdhan` is `false` if adhan is globally disabled or this prayer is in the muted list
    - `sendNotification` follows the notification preference
    - sunrise is left out, so it never notifies or plays
-5. These entries are pushed to the Rust backend via `invoke('set_prayer_times', { times })`
+5. `useAnnouncements` pushes these entries to the Rust backend via `invoke('set_prayer_times', { times })`
 6. A single timer re-arms after every tick and fires at the next prayer, at midnight, or within a minute, whichever is first. The clock is also read again when the window becomes visible, so a laptop waking from sleep corrects itself within a minute
 
 ### Settings flow
@@ -114,9 +140,9 @@ The tray icon has three variants, embedded at compile time:
 
 | State | Icon | When |
 |-------|------|------|
-| Default | Gold star on navy | Normal operation |
-| Playing | Gold star + green dot | Adhan is playing; reverts when playback ends |
-| Muted | Dim star + red strike | User muted via button or tray menu |
+| Default | The Sun just under the horizon | Normal operation |
+| Playing | The same with the ground lit white | Adhan is playing; reverts when playback ends |
+| Muted | The same without colour, struck through | User muted via button or tray menu |
 
 ### Scheduler
 
