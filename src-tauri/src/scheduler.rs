@@ -2,11 +2,12 @@ use std::collections::HashSet;
 
 use chrono::{DateTime, Utc};
 use serde::Deserialize;
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Manager};
 use tokio::time::{interval, Duration};
 
 use crate::state::{AppState, TrayState};
 use crate::tray::update_tray_icon;
+use crate::window::show_in_place;
 
 /// A prayer fires when the clock is 0 to 59 seconds past its time, so a 5 s tick cannot miss it.
 const TRIGGER_WINDOW_SECS: i64 = 60;
@@ -106,10 +107,13 @@ fn check_prayer_times(app: &AppHandle) {
 
     let Some((entry, _)) = due else { return };
 
-    let _ = app.emit(
-        "prayer-time",
-        serde_json::json!({ "prayer": entry.name, "time": entry.time }),
-    );
+    // Bring a hidden widget back. It does not take focus: the time can come while the user is typing
+    // somewhere else.
+    if let Some(window) = app.get_webview_window("main") {
+        if !window.is_visible().unwrap_or(true) {
+            show_in_place(&window);
+        }
+    }
 
     let wants_adhan = entry.has_adhan && !*state.muted.lock().unwrap();
     let sound = if wants_adhan { crate::audio::chosen_sound(app) } else { None };
