@@ -1,6 +1,7 @@
 import type { PrayerName, SalaatSettings, UpdateSetting } from '../../types';
 import { PRAYER_NAMES } from '../../lib/constants';
 import MuteButton from '../widget/MuteButton';
+import Option from '../ui/Option';
 import Section from '../ui/Section';
 import Switch from '../ui/Switch';
 import AdhanSound from './AdhanSound';
@@ -30,45 +31,36 @@ export default function NotificationsSection({ settings, onUpdate }: Notificatio
         checked={settings.adhanEnabled}
         onChange={(next) => onUpdate('adhanEnabled', next)}
       />
-      <div className="flex min-h-11 items-center justify-between gap-4">
-        <div>
-          <p className="text-sm text-ink">Mute now</p>
-          <p className="text-xs text-muted">Silences the adhan until you unmute. The tray icon shows the state.</p>
-        </div>
-        <MuteButton />
-      </div>
-
       {settings.adhanEnabled && (
         <>
+          <fieldset>
+            <legend className="mb-0.5 text-sm font-medium">Adhan for each prayer</legend>
+            <div className="flex flex-wrap justify-between gap-x-2">
+              {ADHAN_PRAYERS.map((prayer) => (
+                <Option
+                  key={prayer}
+                  type="checkbox"
+                  checked={!settings.mutedPrayers.includes(prayer)}
+                  onChange={(on) => toggleAdhan(prayer, on)}
+                  label={PRAYER_NAMES[prayer].english}
+                />
+              ))}
+            </div>
+          </fieldset>
           <AdhanSound
             name={settings.adhanSound}
             onChosen={(name) => onUpdate('adhanSound', name)}
             notificationsEnabled={settings.notificationsEnabled}
           />
-
-          <fieldset className="space-y-1">
-            <legend className="text-xs text-muted">Adhan for each prayer</legend>
-            <div className="flex flex-wrap gap-2">
-              {ADHAN_PRAYERS.map((prayer) => {
-                const on = !settings.mutedPrayers.includes(prayer);
-                return (
-                  <button
-                    key={prayer}
-                    type="button"
-                    aria-pressed={on}
-                    onClick={() => toggleAdhan(prayer, !on)}
-                    className={`min-h-11 rounded-md border px-4 text-sm transition-colors ${
-                      on ? 'border-gold bg-raised text-gold-hi' : 'border-edge text-muted hover:bg-raised hover:text-ink'
-                    }`}
-                  >
-                    {PRAYER_NAMES[prayer].english}
-                  </button>
-                );
-              })}
-            </div>
-          </fieldset>
         </>
       )}
+      <div className="flex items-start justify-between gap-6 text-sm leading-5">
+        <div>
+          <p className="font-medium">Mute now</p>
+          <p className="text-[13px] leading-[18px] text-soft">Silences the adhan until you unmute. The tray icon shows the state.</p>
+        </div>
+        <MuteButton className="-me-[9px] -mt-1 size-8" />
+      </div>
     </Section>
   );
 }
