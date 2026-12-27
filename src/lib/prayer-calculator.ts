@@ -15,7 +15,7 @@ import type {
   MadhabName,
   HighLatitudeRuleName,
 } from '../types';
-import { HIGH_LATITUDE, PRAYER_NAMES } from './constants';
+import { ARRIVAL_MS, HIGH_LATITUDE, PRAYER_NAMES } from './constants';
 
 // Maps our string identifiers to adhan-js constructor calls.
 const METHOD_MAP: Record<CalculationMethodName, () => ReturnType<typeof CalculationMethod.MuslimWorldLeague>> = {
@@ -86,6 +86,8 @@ export function calculateDaySchedule(
   const params = buildParams(latitude, date, method, madhab, highLatRule);
   const pt = new PrayerTimes(coordinates, date, params);
   const tomorrow = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1);
+  const yesterday = new Date(date.getFullYear(), date.getMonth(), date.getDate() - 1);
+  const last = new PrayerTimes(coordinates, yesterday, buildParams(latitude, yesterday, method, madhab, highLatRule));
 
   return {
     prayers: [
@@ -97,16 +99,35 @@ export function calculateDaySchedule(
       makePrayerTime('isha', pt.isha),
     ],
     nextFajr: new PrayerTimes(coordinates, tomorrow, params).fajr,
+    lastEvening: [makePrayerTime('maghrib', last.maghrib), makePrayerTime('isha', last.isha)],
   };
 }
 
-// Sorted because near the polar circle twilight times can fall on the far side of the day, and
-// tomorrow's Fajr can then precede tonight's Isha, so a stale one is never offered as upcoming.
-export function resolvePrayerState({ prayers, nextFajr }: DaySchedule, now: Date): PrayerState {
+// What last evening still has to come. A prayer counts until its minute is over.
+function leftOfEvening({ lastEvening }: DaySchedule, now: Date): PrayerTime[] {
+  return lastEvening.filter((p) => now.getTime() < p.time.getTime() + ARRIVAL_MS);
+}
+
+// The six times to go by at a moment. A Maghrib or an Isha of last evening that falls after midnight
+// stands in for tonight's, so that midnight never takes a prayer away.
+export function prayersAt(schedule: DaySchedule, now: Date): PrayerTime[] {
+  const left = leftOfEvening(schedule, now);
+  if (left.length === 0) return schedule.prayers;
+  return [...left, ...schedule.prayers.filter((p) => !left.some(({ name }) => name === p.name))];
+}
+
+// Today is sorted because near the polar circle twilight times can fall on the far side of the day, and
+// tomorrow's Fajr can then precede tonight's Isha, so a stale one is never offered as upcoming. Last
+// evening comes before all of it. Where the twilight never ends, the middle of the night can put its
+// Isha a minute or two after Fajr, and Isha is still the one to wait for.
+export function resolvePrayerState(schedule: DaySchedule, now: Date): PrayerState {
+  const { nextFajr } = schedule;
   const t = now.getTime();
-  const timeline = prayers
-    .filter((p) => !isInvalidTime(p.time))
+  const left = leftOfEvening(schedule, now);
+  const today = prayersAt(schedule, now)
+    .filter((p) => !left.includes(p) && !isInvalidTime(p.time))
     .sort((a, b) => a.time.getTime() - b.time.getTime());
+  const timeline = [...left, ...today];
 
   const passed = timeline.filter((p) => p.time.getTime() <= t);
   const currentPrayer = passed.length > 0 ? passed[passed.length - 1].name : null;
@@ -135,10 +156,11 @@ interface SchedulerPreferences {
 }
 
 // Sunrise is a landmark, not a prayer, so it never reaches the scheduler. Tomorrow's Fajr
-// is included so it still fires if the app misses the midnight rollover.
-export function toSchedulerEntries({ prayers, nextFajr }: DaySchedule, prefs: SchedulerPreferences): PrayerTimeEntry[] {
+// is included so it still fires if the app misses the midnight rollover, and last evening is because
+// it can reach past midnight. The scheduler passes over what is long gone and never fires twice.
+export function toSchedulerEntries({ prayers, nextFajr, lastEvening }: DaySchedule, prefs: SchedulerPreferences): PrayerTimeEntry[] {
   const fajr = prayers.find((p) => p.name === 'fajr');
-  const candidates = prayers.filter((p) => p.hasAdhan);
+  const candidates = [...lastEvening, ...prayers].filter((p) => p.hasAdhan);
   if (fajr) candidates.push({ ...fajr, time: nextFajr });
 
   return candidates
