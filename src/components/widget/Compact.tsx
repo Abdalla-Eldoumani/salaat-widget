@@ -18,8 +18,8 @@ const NEXT = 200;
 
 // Floating: the piece of sky between the last time and the next, and the day's times under it.
 export default function Compact({ onSettingsOpen, ...props }: WidgetViewProps) {
-  const { prayers, currentPrayer, nextPrayer, nextPrayerTime, arrived, now, day, latitude, longitude } = props.view;
-  const { last, start, end } = around(prayers, nextPrayerTime, day, now);
+  const { schedule, prayers, currentPrayer, nextPrayer, nextPrayerTime, arrived, now, day, latitude, longitude } = props.view;
+  const { last, start, end } = around([...schedule.lastEvening, ...schedule.prayers], nextPrayerTime, day, now);
 
   const sunAt = useMemo(() => {
     return (share: number) => sunHeight(start + ((share * WIDTH - LAST) / (NEXT - LAST)) * (end - start), latitude, longitude);
@@ -44,7 +44,7 @@ export default function Compact({ onSettingsOpen, ...props }: WidgetViewProps) {
           )}
         </div>
         <Now at={LAST + ((now - start) / (end - start)) * (NEXT - LAST)} onLight={arrived !== null} />
-        <NextPrayer {...props} className="start-3.5 top-9" small="text-[17px] leading-[22px]" large="text-[38px] leading-[42px]" />
+        <NextPrayer {...props} className="start-3.5 top-9 text-[11px]" small="text-[17px] leading-[22px]" large="text-[38px] leading-[42px]" />
         <Controls onSettingsOpen={onSettingsOpen} className="end-1.5 top-8 flex-col" />
       </div>
       <ol className="flex flex-col px-3.5 pt-[7px] text-[13px]">
