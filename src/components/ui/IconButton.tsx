@@ -4,15 +4,15 @@ interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 
   label: string;
 }
 
-// 44px square hit area around a small icon. The label is the accessible name and the tooltip
-// unless a longer title is given.
-export default function IconButton({ label, title, className = '', children, ...rest }: IconButtonProps) {
+// Takes its colour from where it stands: white on the sky, ink in the settings. The label is the
+// accessible name, and the tooltip unless a longer title is given.
+export default function IconButton({ label, title, className = 'size-7', children, ...rest }: IconButtonProps) {
   return (
     <button
       type="button"
       aria-label={label}
       title={title ?? label}
-      className={`flex size-11 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-raised hover:text-ink aria-pressed:text-gold-hi ${className}`}
+      className={`flex shrink-0 items-center justify-center rounded-md opacity-80 transition-[opacity,background-color] duration-100 hover:bg-current/15 hover:opacity-100 focus-visible:opacity-100 active:bg-current/25 aria-pressed:opacity-100 ${className}`}
       {...rest}
     >
       {children}
