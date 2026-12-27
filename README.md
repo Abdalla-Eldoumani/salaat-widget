@@ -49,6 +49,8 @@ There's no build for Intel Macs.
 
 Ramadan follows the Umm al-Qura calendar, which is worked out ahead of time. If the month is announced a day earlier or later, Isha is 30 minutes off on that one day.
 
+Above 48° latitude it doesn't follow the twilight all summer. By default it keeps Isha within the first seventh of the night and Fajr within the last, which is what the library recommends there. In Calgary that puts Isha up to two hours before ISNA's own angle and Fajr up to two hours after it, from April to early September. Scholars differ on this, so compare it with your mosque's timetable, above all before you fast. [Configuration](docs/configuration.md#high-latitude-rules) has the other rules and what the Islamic Fiqh Council decided.
+
 ## Building it
 
 You need [Node.js](https://nodejs.org/) 22 or newer, [pnpm](https://pnpm.io/) 10 and [Rust](https://rustup.rs/), and on Linux the few packages listed in [Getting started](docs/getting-started.md).
