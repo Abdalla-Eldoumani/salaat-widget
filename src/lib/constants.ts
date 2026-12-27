@@ -152,6 +152,3 @@ export const OVERLAY_DIMENSIONS = {
 
 // How close (logical pixels) the window must be to an edge before snapping.
 export const SNAP_THRESHOLD_PX = 40;
-
-// How often (ms) the countdown display updates.
-export const COUNTDOWN_TICK_MS = 1_000;
