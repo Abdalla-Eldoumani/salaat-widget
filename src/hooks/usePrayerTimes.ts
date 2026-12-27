@@ -1,7 +1,9 @@
 import { useState, useEffect, useMemo } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import type { CalculationMethodName, DaySchedule, DayView, HighLatitudeRuleName, MadhabName, PrayerName } from '../types';
-import { calculateDaySchedule, calendarDay, msUntilRefresh, resolvePrayerState, toSchedulerEntries } from '../lib/prayer-calculator';
+import { watchClock } from '../lib/clock';
+import { calculateDaySchedule, calendarDay, resolvePrayerState, toSchedulerEntries } from '../lib/prayer-calculator';
+import { arrivedPrayer } from '../lib/prayer-display';
 import { wholeDay } from '../lib/strip';
 
 interface UsePrayerTimesOptions {
@@ -14,7 +16,11 @@ interface UsePrayerTimesOptions {
 }
 
 export function usePrayerTimes({ latitude, longitude, timeZone, method, madhab, highLatitudeRule }: UsePrayerTimesOptions): DayView {
+  // The one time that everything on the screen is worked out from. Nothing that draws reads the clock
+  // itself, so the next prayer, the countdown and the mark can never disagree.
   const [now, setNow] = useState(() => new Date());
+  useEffect(() => watchClock(now, setNow), [now]);
+
   const today = calendarDay(now, timeZone).getTime();
 
   // Keyed on the calendar day, not on `now`, so crossing a prayer does not recompute the day.
@@ -24,23 +30,16 @@ export function usePrayerTimes({ latitude, longitude, timeZone, method, madhab, 
   );
   const day = useMemo(() => wholeDay(new Date(today), timeZone), [today, timeZone]);
 
-  // One timer, re-armed after every tick: it fires at the next prayer or midnight, and at
-  // least once a minute so a wake from sleep is corrected within that minute.
-  useEffect(() => {
-    const timer = setTimeout(() => setNow(new Date()), msUntilRefresh(schedule, now));
-    return () => clearTimeout(timer);
-  }, [schedule, now]);
-
-  useEffect(() => {
-    function onVisible() {
-      if (document.visibilityState === 'visible') setNow(new Date());
-    }
-    document.addEventListener('visibilitychange', onVisible);
-    return () => document.removeEventListener('visibilitychange', onVisible);
-  }, []);
-
   return useMemo(
-    () => ({ ...schedule, ...resolvePrayerState(schedule, now), latitude, longitude, day, now: now.getTime() }),
+    () => ({
+      ...schedule,
+      ...resolvePrayerState(schedule, now),
+      arrived: arrivedPrayer(schedule.prayers, now),
+      latitude,
+      longitude,
+      day,
+      now: now.getTime(),
+    }),
     [schedule, latitude, longitude, day, now],
   );
 }
