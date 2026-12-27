@@ -11,10 +11,10 @@ const YEAR = 2026;
 const DAYS = 365;
 // Each name sits by its line in a month where the four lines are well apart.
 const CITIES = [
-  { name: 'Calgary', lat: 51.0447, lon: -114.0719, color: '#8F6400', label: { month: 9, dy: 26 } },
-  { name: 'London', lat: 51.5074, lon: -0.1278, color: '#2457AE', label: { month: 11, dy: 18 } },
-  { name: 'Honolulu', lat: 21.3069, lon: -157.8583, color: '#C04A3C', label: { month: 10, dy: -9 } },
-  { name: 'Sydney', lat: -33.8688, lon: 151.2093, color: '#168A74', label: { month: 11, dy: -9 } },
+  { name: 'Calgary', lat: 51.0447, lon: -114.0719, color: '#16181C', label: { month: 9, dy: 26 } },
+  { name: 'London', lat: 51.5074, lon: -0.1278, color: '#2F70B0', label: { month: 11, dy: 18 } },
+  { name: 'Honolulu', lat: 21.3069, lon: -157.8583, color: '#B5652F', label: { month: 10, dy: -9 } },
+  { name: 'Sydney', lat: -33.8688, lon: 151.2093, color: '#7A808B', label: { month: 11, dy: -9 } },
 ];
 
 async function publishedSolarTime(version) {
@@ -42,24 +42,24 @@ const text = (tx, ty, body, attrs = '') => `<text x="${tx.toFixed(1)}" y="${ty.t
 function draw(version, rows) {
   const grid = [100, 50, 0, -50, -100].map((s) => {
     const side = { 100: ' s late', '-100': ' s early' }[s] ?? '';
-    return `<path d="M${PLOT.left} ${y(s).toFixed(1)}H${PLOT.right}" stroke="${s === 0 ? '#A79C80' : '#DDD3BA'}"/>`
-      + text(PLOT.left - 8, y(s) + 4, `${Math.abs(s)}${side}`, 'text-anchor="end" fill="#44506A"');
+    return `<path d="M${PLOT.left} ${y(s).toFixed(1)}H${PLOT.right}" stroke="${s === 0 ? '#8A8F98' : '#DFE1E5'}"/>`
+      + text(PLOT.left - 8, y(s) + 4, `${Math.abs(s)}${side}`, 'text-anchor="end" fill="#565B64"');
   });
   const months = ['Jan', 'Mar', 'May', 'Jul', 'Sep', 'Nov'].map((name, i) =>
-    text(x(dayOf(i * 2 + 1)), H - 12, name, 'fill="#44506A"'));
+    text(x(dayOf(i * 2 + 1)), H - 12, name, 'fill="#565B64"'));
   const lines = rows.map(({ color, seconds }) =>
     `<path d="M${seconds.map((s, day) => `${x(day).toFixed(1)} ${y(s).toFixed(1)}`).join('L')}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round"/>`);
   const names = rows.map(({ name, seconds, label }) => {
     const day = dayOf(label.month);
     return text(x(day), y(seconds[day]) + label.dy, name, 'text-anchor="middle" font-weight="600"');
   });
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img" aria-labelledby="t" font-family="system-ui, 'Segoe UI', sans-serif" font-size="13" fill="#1B2540">
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img" aria-labelledby="t" font-family="system-ui, 'Segoe UI', sans-serif" font-size="13" fill="#16181C">
 <title id="t">Seconds between Asr in the published library and in the patched copy, for four cities over ${YEAR}</title>
-<rect width="${W}" height="${H}" rx="6" fill="#F5EFDF"/>
+<rect width="${W}" height="${H}" fill="#FFFFFF"/>
 ${text(20, 28, `How many seconds off Asr is in adhan ${version}`, 'font-size="16" font-weight="600"')}
-${text(20, 47, `Every day of ${YEAR}, against the patched copy`, 'fill="#44506A"')}
+${text(20, 47, `Every day of ${YEAR}, against the patched copy`, 'fill="#565B64"')}
 ${[...grid, ...months, ...lines, ...names].join('\n')}
-${text(x(dayOf(6)), y(32), 'the Sun is north of Honolulu', 'font-size="12" fill="#44506A"')}
+${text(x(dayOf(6)), y(32), 'the Sun is north of Honolulu', 'font-size="12" fill="#565B64"')}
 </svg>
 `;
 }
