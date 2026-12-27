@@ -17,6 +17,9 @@ export interface DaySchedule {
   prayers: PrayerTime[];
   // Fajr of the following day, for the countdown after Isha.
   nextFajr: Date;
+  // Maghrib and Isha of the day before. In a northern summer Isha can come after midnight, and near
+  // the polar circle Maghrib can too.
+  lastEvening: PrayerTime[];
 }
 
 export interface PrayerState {
@@ -26,7 +29,10 @@ export interface PrayerState {
 }
 
 // Everything a drawing of the day needs: its times, where they are, and when now is.
-export interface DayView extends DaySchedule, PrayerState {
+export interface DayView extends PrayerState {
+  schedule: DaySchedule;
+  // The six times to go by now, which are not always the schedule's own six (prayersAt).
+  prayers: PrayerTime[];
   latitude: number;
   longitude: number;
   day: Stretch;
