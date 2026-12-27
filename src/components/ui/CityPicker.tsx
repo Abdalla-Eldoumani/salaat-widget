@@ -11,24 +11,25 @@ interface CityPickerProps {
   // found by detection) is kept as its own entry so the box never shows a different city.
   value: string;
   onSelect: (city: City) => void;
-  label?: string;
+  hint?: string;
+  // What the box says before a choice.
+  prompt?: string;
 }
 
-export default function CityPicker({ value, onSelect, label = 'City' }: CityPickerProps) {
+export default function CityPicker({ value, onSelect, hint, prompt = 'Choose a city' }: CityPickerProps) {
   const chosen = findCity(value);
-  const clock = chosen ? `in ${chosen.name} time` : "on this computer's clock";
 
   return (
     <SelectField
-      label={label}
+      label="City"
       value={value}
       onChange={(next) => {
         const city = findCity(next);
         if (city) onSelect(city);
       }}
-      hint={value === '' ? undefined : `Prayer times are shown ${clock}.`}
+      hint={hint}
     >
-      {value === '' && <option value="" disabled>Choose a city</option>}
+      {value === '' && <option value="" disabled>{prompt}</option>}
       {value !== '' && !chosen && <option value={value}>{value}</option>}
       {[...BY_COUNTRY].map(([country, cities]) => (
         <optgroup key={country} label={country}>
