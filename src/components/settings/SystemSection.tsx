@@ -40,10 +40,10 @@ export default function SystemSection({ settings, onUpdate }: SystemSectionProps
   return (
     <Section title="System">
       <Switch label="Launch at startup" checked={settings.autostart} onChange={setAutostart} />
-      {autostartError && <p role="alert" className="text-xs text-gold-hi">{autostartError}</p>}
+      {autostartError && <p role="alert" className="text-[13px] leading-[18px]">{autostartError}</p>}
       <Switch label="Keep above other windows" checked={settings.alwaysOnTop} onChange={setAlwaysOnTop} />
-      {onTopError && <p role="alert" className="text-xs text-gold-hi">{onTopError}</p>}
-      <p className="text-xs text-muted">Show or hide the widget: Ctrl+Shift+P. Close settings: Escape.</p>
+      {onTopError && <p role="alert" className="text-[13px] leading-[18px]">{onTopError}</p>}
+      <p className="text-[13px] leading-[18px] text-soft">Show or hide the widget: Ctrl+Shift+P. Close settings: Escape.</p>
     </Section>
   );
 }
