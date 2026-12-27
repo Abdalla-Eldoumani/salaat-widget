@@ -33,7 +33,6 @@ src/
 ├── hooks/
 │   ├── usePrayerTimes.ts    Calculates the day, tracks the clock, pushes times to the backend
 │   ├── useGlide.ts          Eases the preview from one city's sky to the next
-│   ├── useCountdown.ts      Ticks every second, formats "2h 15m"
 │   ├── useWindowDock.ts     Snap-to-edge logic, layout switching, window placement
 │   ├── useSettings.ts       LazyStore wrapper, loads/saves settings
 │   └── useGeolocation.ts    IP-based location via ipapi.co
@@ -49,6 +48,7 @@ src/
 ├── lib/
 │   ├── prayer-calculator.ts Maps settings to adhan-js; picks the current and next prayer
 │   ├── prayer-display.ts    Status, clock text and remaining-time formatting
+│   ├── clock.ts             Looks at the clock every second and says when the minute changes
 │   ├── sun.ts               The Sun's height at a moment
 │   ├── sky.ts               The colour of the sky for a height of the Sun; paints it on a canvas
 │   ├── strip.ts             Where a day's times and their labels stand on the strip
@@ -92,7 +92,7 @@ The colours are a table of 16 heights of the Sun by 6 heights in the sky, blende
 
 The ticks follow the calculated times and not the light. Where the high latitude rule moves Isha earlier than the method's angle, the tick stands in a sky that still has light in it.
 
-When a prayer comes in, `App` marks it as arrived for a minute, and its words stand on white for that long. Nothing else in the widget moves except the triangle at now. Setup and settings show the same strip across the top, and `useGlide` turns it into the new city's sky in half a second, or at once when the system asks for less motion.
+For a minute after a prayer comes in, its words stand on white. Nothing else in the widget moves except the triangle at now. Setup and settings show the same strip across the top, and `useGlide` turns it into the new city's sky in half a second, or at once when the system asks for less motion.
 
 ### Prayer time flow
 
@@ -104,7 +104,7 @@ When a prayer comes in, `App` marks it as arrived for a minute, and its words st
    - `sendNotification` follows the notification preference
    - sunrise is left out, so it never notifies or plays
 5. `useAnnouncements` pushes these entries to the Rust backend via `invoke('set_prayer_times', { times })`
-6. A single timer re-arms after every tick and fires at the next prayer, at midnight, or within a minute, whichever is first. The clock is also read again when the window becomes visible, so a laptop waking from sleep corrects itself within a minute
+6. `watchClock()` looks at the clock every second, and at once when the window becomes visible. When the minute or the computer's time zone has changed, `usePrayerTimes` takes the new time and the widget is drawn again. That one time gives the next prayer, the countdown, the mark, and whether a prayer has just come in. Nothing else in the frontend reads the clock, so they always agree, and a laptop that wakes up is right within a second
 
 ### Settings flow
 
