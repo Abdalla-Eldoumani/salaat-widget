@@ -4,7 +4,7 @@ import { listen } from '@tauri-apps/api/event';
 import IconButton from '../ui/IconButton';
 import { SpeakerIcon, SpeakerMutedIcon } from '../ui/icons';
 
-export default function MuteButton() {
+export default function MuteButton({ className }: { className?: string }) {
   const [muted, setMuted] = useState(false);
 
   // The tray menu changes the same flag, so the button follows the backend's event instead of
@@ -36,6 +36,7 @@ export default function MuteButton() {
       label="Mute adhan"
       title={muted ? 'Adhan is muted. Select to unmute.' : 'Mute adhan'}
       aria-pressed={muted}
+      className={className}
       onClick={toggle}
     >
       {muted ? <SpeakerMutedIcon /> : <SpeakerIcon />}
