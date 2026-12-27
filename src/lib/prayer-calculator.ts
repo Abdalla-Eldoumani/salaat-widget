@@ -117,20 +117,6 @@ export function resolvePrayerState({ prayers, nextFajr }: DaySchedule, now: Date
   return { currentPrayer, nextPrayer: null, nextPrayerTime: null };
 }
 
-// The widget redraws when the clock crosses a prayer, tomorrow's Fajr or local midnight. The cap
-// also bounds how late a redraw can be after the machine sleeps, because timers do not count
-// the time asleep.
-export const MAX_REFRESH_MS = 60_000;
-const MIN_REFRESH_MS = 250;
-const SETTLE_MS = 50;
-
-export function msUntilRefresh({ prayers, nextFajr }: DaySchedule, now: Date): number {
-  const t = now.getTime();
-  const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
-  const next = Math.min(midnight, ...[nextFajr, ...prayers.map((p) => p.time)].map((d) => d.getTime()).filter((ms) => ms > t));
-  return Math.min(Math.max(next - t + SETTLE_MS, MIN_REFRESH_MS), MAX_REFRESH_MS);
-}
-
 function makePrayerTime(name: PrayerName, time: Date): PrayerTime {
   const meta = PRAYER_NAMES[name];
   return {
