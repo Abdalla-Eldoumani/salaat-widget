@@ -42,14 +42,14 @@ export default function MethodStep({
         <div className="grid grid-cols-2 gap-2">
           <Choice name="madhab" value="Shafi" checked={madhab === 'Shafi'} onSelect={() => setMadhab('Shafi')}>
             <span>
-              <span className="block text-sm font-semibold">Shafi</span>
-              <span className="block text-xs">Standard shadow</span>
+              <span className="block text-sm font-semibold">Shafi&apos;i</span>
+              <span className="block text-xs">One length of shadow, also Maliki and Hanbali</span>
             </span>
           </Choice>
           <Choice name="madhab" value="Hanafi" checked={madhab === 'Hanafi'} onSelect={() => setMadhab('Hanafi')}>
             <span>
               <span className="block text-sm font-semibold">Hanafi</span>
-              <span className="block text-xs">Double shadow</span>
+              <span className="block text-xs">Two lengths of shadow</span>
             </span>
           </Choice>
         </div>
@@ -64,7 +64,7 @@ export default function MethodStep({
             label="High latitude rule"
             value={highLatitudeRule}
             onChange={(next) => setHighLatitudeRule(next as HighLatitudeRuleName)}
-            hint="Automatic uses the seventh of the night at this latitude."
+            hint="Automatic uses the seventh of the night at this latitude. Compare it with your mosque's timetable, above all before you fast."
           >
             {HIGH_LATITUDE_RULES.map(({ value, label }) => (
               <option key={value} value={value}>{label}</option>
