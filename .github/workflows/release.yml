@@ -76,7 +76,7 @@ jobs:
 
             **Linux** - Install `Salaat.Widget_<version>_amd64.deb` with `sudo dpkg -i`, or run the `.AppImage` after `chmod +x`. GNOME users need the AppIndicator extension for the tray icon.
 
-            **Checksums** - `SHA256SUMS.txt` lists the SHA-256 of every file above. Compare it with `sha256sum <file>` on Linux, `shasum -a 256 <file>` on macOS, or `Get-FileHash <file>` in PowerShell.
+            **Checksums** - `SHA256SUMS.txt` lists the SHA-256 of every file above. Compare it with `sha256sum <file>` on Linux, `shasum -a 256 <file>` on macOS, or `certutil -hashfile <file> SHA256` on Windows.
           releaseDraft: true
           prerelease: false
           args: --ci
