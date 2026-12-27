@@ -185,6 +185,28 @@ mod tests {
     }
 
     #[test]
+    fn a_prayer_around_midnight_rings_once_though_both_days_list_it() {
+        // Calgary's list of June 21 until midnight, which is 06:00 UTC, and the list of June 22 after it.
+        for isha in ["2026-06-22T05:59:00.400Z", "2026-06-22T06:00:00.142Z", "2026-06-22T06:58:00.142Z"] {
+            let first = [entry("maghrib", "2026-06-22T03:55:00.571Z"), entry("isha", isha)];
+            let second = [entry("isha", isha), entry("fajr", "2026-06-22T08:18:00.857Z")];
+            let midnight = at("2026-06-22T06:00:00Z");
+            let mut fired = HashSet::new();
+            let mut rung = Vec::new();
+            let mut now = at("2026-06-22T05:50:00Z");
+            while now < at("2026-06-22T07:30:00Z") {
+                let list = if now < midnight { &first } else { &second };
+                if let Some((entry, key)) = find_due(list, &fired, now) {
+                    rung.push(entry.name.clone());
+                    fired.insert(key);
+                }
+                now += chrono::Duration::seconds(5);
+            }
+            assert_eq!(rung, ["isha"], "Isha at {isha}");
+        }
+    }
+
+    #[test]
     fn skips_entries_with_unreadable_times() {
         let entries = [entry("isha", "not a time"), entry("asr", "2026-10-09T22:18:44.000Z")];
         let (due, _) = find_due(&entries, &HashSet::new(), at("2026-10-09T22:18:50Z")).unwrap();
