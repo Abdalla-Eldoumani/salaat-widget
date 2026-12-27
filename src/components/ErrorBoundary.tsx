@@ -1,7 +1,7 @@
 import { Component } from 'react';
 import type { ErrorInfo, ReactNode } from 'react';
 import Button from './ui/Button';
-import Page from './Page';
+import Frame from './Frame';
 
 interface ErrorBoundaryState {
   error: Error | null;
@@ -25,15 +25,15 @@ export default class ErrorBoundary extends Component<{ children: ReactNode }, Er
     if (!error) return this.props.children;
 
     return (
-      <Page>
-        <main role="alert" className="flex h-full flex-col justify-center gap-3 p-6">
-          <h1 className="font-display text-xl font-bold text-ink">Salaat Widget could not start</h1>
-          <p className="text-sm text-muted">{error.message}</p>
-          <div>
+      <Frame>
+        <div role="alert" className="flex h-full flex-col justify-center gap-2 p-7">
+          <h1 className="text-lg font-semibold leading-6">Salaat Widget could not start</h1>
+          <p className="text-sm leading-5 text-soft">{error.message}</p>
+          <div className="mt-2">
             <Button onClick={() => window.location.reload()}>Reload</Button>
           </div>
-        </main>
-      </Page>
+        </div>
+      </Frame>
     );
   }
 }
