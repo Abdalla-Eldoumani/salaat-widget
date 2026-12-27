@@ -137,6 +137,9 @@ export const PRAYER_NAMES: Record<PrayerName, {
   isha:    { english: 'Isha',    arabic: 'العشاء',   hasAdhan: true },
 };
 
+// How long (ms) a prayer's place stays lit after its time comes in.
+export const ARRIVAL_MS = 60_000;
+
 // Logical pixel dimensions for each layout mode.
 export const WIDGET_DIMENSIONS = {
   horizontal: { width: 640, height: 60 },
