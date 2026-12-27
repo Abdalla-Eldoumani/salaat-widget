@@ -43,7 +43,7 @@ function App() {
     madhab: settings.madhab,
     highLatitudeRule: settings.highLatitudeRule,
   });
-  useAnnouncements(view, settings);
+  useAnnouncements(view.schedule, settings);
 
   // Keep the last real detection for the next launch. Onboarding saves the first value itself.
   const { onboardingComplete, latitude: savedLatitude, longitude: savedLongitude, locationName: savedName } = settings;
