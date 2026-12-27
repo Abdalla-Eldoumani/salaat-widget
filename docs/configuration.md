@@ -65,13 +65,13 @@ Above about 48° latitude, twilight in summer can end very late, or not end at a
 
 Onboarding shows this setting only when your latitude is above 48°. It is always available in settings. A rule you pick is kept at every latitude. A setup saved by 0.2.0 or earlier stores `MiddleOfTheNight` and keeps it until you choose Automatic. The Moonsighting Committee method uses its own seasonal rule and ignores this setting.
 
-The limit also moves a time on nights when the twilight does end. In Calgary with ISNA and Automatic, that's every day from April 1 to September 9 in 2026. On the night of June 21 the Sun reaches ISNA's 15° at 00:58, and the widget shows Isha at 22:59. That morning it shows Fajr at 04:18 and not at 02:18, which matters if you fast. With the middle of the night, ISNA's own times in Calgary stay as they are all year.
+The limit also moves a time on nights when the twilight does end. In Calgary with ISNA and Automatic, that's every day from April 1 to September 9 in 2026. On the night of June 21 the Sun reaches ISNA's 15° at 00:58, and the widget shows Isha at 22:59. That morning it shows Fajr at 04:18 and not at 02:18, which matters if you fast. With the middle of the night, ISNA's own times in Calgary stay as they are all year. The strip shows Fajr and Isha at the times the widget uses, so in those months they stand in a sky that still has light in it.
 
 Scholars differ on what to do in these places. Where dawn comes before the twilight has ended, the Shafi'i school and some of the Malikis give Isha the share of the night that it has in the nearest place where the twilight does end ([al-Mawsu'ah al-Fiqhiyyah 7/189](https://shamela.ws/book/11430/4312), in Arabic). The Islamic Fiqh Council of the Muslim World League decided the same for Fajr and Isha between 48° and 66° in 1406 AH (1986), and it proposes 45° as that place ([decision 6 of the ninth session](https://shamela.ws/book/894/8349), points 3 and 5, in Arabic). In 2007 it added that where the twilight ends late, Isha is still prayed at its time. People who find the wait too hard, like students and workers on working days, may combine it with Maghrib, but it isn't meant for everybody all season ([quoted in this fatwa](https://shamela.ws/book/26332/3160), in Arabic).
 
 The limits here come from the library and not from those texts. Compare them with your mosque's timetable, and ask there which rule to use.
 
-Near the polar circle, some times can still be undefined for a few days. The widget shows `--:--` for those and skips them when it picks the next prayer.
+Near the polar circle, some times can still be undefined for a few days. The widget shows `--:--` for those, puts no tick on the strip, and skips them when it picks the next prayer.
 
 ## Notifications and audio
 
@@ -106,10 +106,10 @@ Audio is played through Rust's rodio crate, not the browser. This means it keeps
 
 | Setting | Type | Default | What it does |
 |---------|------|---------|--------------|
-| `timeFormat` | string | `12h` | `12h` for AM/PM, `24h` for military time. |
-| `showCountdown` | boolean | `true` | Show the time left to the next prayer, for example "Maghrib in 2h 15m". |
+| `timeFormat` | string | `12h` | `12h` for AM/PM, `24h` for military time. The bar has no room for AM and PM, so there you tell them apart by the sky. |
+| `showCountdown` | boolean | `true` | Show the time left to the next prayer, for example "Maghrib in 2h 15m". When it's off, the widget shows when the prayer is, for example "Maghrib at 5:36 PM". |
 
-The colours follow the operating system's light or dark setting. There is no theme setting.
+The sky has the same colours in light and dark mode. Everything around it follows the operating system's setting, and there is no theme setting.
 
 ## System
 
