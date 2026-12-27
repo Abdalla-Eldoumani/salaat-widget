@@ -9,14 +9,10 @@ import { findCity } from './lib/cities';
 import { PRAYER_NAMES } from './lib/constants';
 import { startDrag } from './lib/drag';
 import { locationUpdates } from './lib/location';
-import type { PrayerName, PrayerTimeEventPayload } from './types';
 import Frame from './components/Frame';
 import Widget from './components/widget/Widget';
 import SettingsPanel from './components/settings/SettingsPanel';
 import Onboarding from './components/onboarding/Onboarding';
-
-// How long a prayer's place stays lit after its time comes in.
-const ARRIVAL_MS = 60_000;
 
 function App() {
   const { settings, loading, updateSetting } = useSettings();
@@ -32,7 +28,6 @@ function App() {
       updateSetting('dockEdge', edge).catch((err) => console.error('could not save dock edge', err));
     },
   });
-  const [arrived, setArrived] = useState<PrayerName | null>(null);
 
   // The saved location is used until a real detection succeeds, and again if detection fails.
   const detected = settings.autoDetectLocation ? geo.location : null;
@@ -69,23 +64,16 @@ function App() {
     }
   }, [loading, settings.alwaysOnTop]);
 
-  // Show the widget and light the prayer's place when its time comes in. The window does not take
-  // focus: the time can come while the user is typing somewhere else.
+  // Bring a hidden widget back when a prayer comes in. The window does not take focus: the time can
+  // come while the user is typing somewhere else.
   useEffect(() => {
-    const unlisten = listen<PrayerTimeEventPayload>('prayer-time', (event) => {
+    const unlisten = listen('prayer-time', () => {
       Window.getCurrent().show().catch(() => {});
-      setArrived(event.payload.prayer);
     });
     return () => {
       unlisten.then((fn) => fn());
     };
   }, []);
-
-  useEffect(() => {
-    if (arrived === null) return;
-    const timer = setTimeout(() => setArrived(null), ARRIVAL_MS);
-    return () => clearTimeout(timer);
-  }, [arrived]);
 
   const closeSettings = useCallback(() => setSettingsOpen(false), []);
 
@@ -147,7 +135,6 @@ function App() {
         <Widget
           layout={layout}
           view={view}
-          arrived={arrived}
           showCountdown={settings.showCountdown}
           timeFormat={settings.timeFormat}
           city={city}
@@ -159,7 +146,7 @@ function App() {
 
   return (
     <>
-      <div role="status" className="sr-only">{arrived ? `Time for ${PRAYER_NAMES[arrived].english}` : ''}</div>
+      <div role="status" className="sr-only">{view.arrived ? `Time for ${PRAYER_NAMES[view.arrived].english}` : ''}</div>
       {screen}
     </>
   );
