@@ -3,6 +3,7 @@ mod commands;
 mod scheduler;
 mod state;
 mod tray;
+mod window;
 
 use state::AppState;
 use tauri::Manager;
