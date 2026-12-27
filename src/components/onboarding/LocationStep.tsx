@@ -1,5 +1,6 @@
 import type { LocationResult } from '../../types';
-import { cityLabel } from '../../lib/cities';
+import { cityLabel, findCity } from '../../lib/cities';
+import { formatLocationName } from '../../lib/location';
 import Button from '../ui/Button';
 import CityPicker from '../ui/CityPicker';
 
@@ -14,6 +15,8 @@ interface LocationStepProps {
   setCity: (label: string) => void;
 }
 
+const degrees = (value: number, positive: string, negative: string) => `${Math.abs(value).toFixed(2)}° ${value >= 0 ? positive : negative}`;
+
 export default function LocationStep({
   geoLocation,
   geoDetecting,
@@ -24,41 +27,34 @@ export default function LocationStep({
   city,
   setCity,
 }: LocationStepProps) {
-  if (manual) {
-    return (
-      <div className="space-y-3">
-        <CityPicker value={city} onSelect={(chosen) => setCity(cityLabel(chosen))} />
-        <Button variant="quiet" onClick={() => setManual(false)}>Detect my location instead</Button>
-      </div>
-    );
+  const found = manual || geoDetecting ? null : geoLocation;
+
+  let hint: string | undefined;
+  if (manual && city) hint = `Prayer times are shown in ${findCity(city)?.name} time. Your location isn't looked up after setup.`;
+  else if (found) hint = `${degrees(found.latitude, 'N', 'S')}, ${degrees(found.longitude, 'E', 'W')}. Looked up from your IP address through ipapi.co, and shown on this computer's clock.`;
+
+  function detect() {
+    setManual(false);
+    return onGeoDetect();
   }
 
-  const latitude = geoLocation && `${Math.abs(geoLocation.latitude).toFixed(2)}° ${geoLocation.latitude >= 0 ? 'N' : 'S'}`;
-  const longitude = geoLocation && `${Math.abs(geoLocation.longitude).toFixed(2)}° ${geoLocation.longitude >= 0 ? 'E' : 'W'}`;
-
   return (
-    <div className="space-y-3">
-      <div className="rounded-md border border-rule bg-raised p-4" aria-live="polite">
-        {geoDetecting || (!geoLocation && !geoError) ? (
-          <p className="text-sm text-muted">Detecting your location</p>
-        ) : geoLocation ? (
-          <>
-            <p className="text-base font-semibold text-ink">
-              {[geoLocation.city, geoLocation.country].filter(Boolean).join(', ')}
-            </p>
-            <p className="mt-1 text-xs text-muted">{latitude}, {longitude}</p>
-          </>
-        ) : (
-          <p className="text-sm text-ink">Could not detect your location ({geoError}). Try again or choose a city.</p>
-        )}
-      </div>
-      <div className="flex flex-wrap gap-x-2">
-        <Button variant="quiet" onClick={() => setManual(true)}>Choose a city instead</Button>
-        <Button variant="quiet" onClick={onGeoDetect} disabled={geoDetecting}>Detect again</Button>
-      </div>
-      <p className="text-xs text-faint">
-        Detection looks up an approximate location from your IP address through ipapi.co. Choosing a city sends nothing.
-      </p>
+    <div aria-live="polite" className="space-y-3">
+      <CityPicker
+        value={manual ? city : found ? formatLocationName(found) : ''}
+        onSelect={(chosen) => {
+          setManual(true);
+          setCity(cityLabel(chosen));
+        }}
+        hint={hint}
+        prompt={geoDetecting ? 'Looking up your location' : 'Choose a city'}
+      />
+      {!manual && geoError && !geoDetecting && (
+        <p className="text-sm leading-5">Could not look up your location ({geoError}). Choose a city, or try again.</p>
+      )}
+      <Button variant="quiet" onClick={detect} disabled={geoDetecting}>
+        {manual ? 'Use my location instead' : geoError ? 'Try again' : 'Look again'}
+      </Button>
     </div>
   );
 }
