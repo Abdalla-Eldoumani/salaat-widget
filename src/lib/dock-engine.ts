@@ -1,7 +1,8 @@
 import type { DockEdge, WidgetLayout, WindowBounds, MonitorBounds } from '../types';
 import { SNAP_THRESHOLD_PX, WIDGET_DIMENSIONS } from './constants';
 
-// Figures out which screen edge the widget is closest to.
+// Figures out which screen edge the widget belongs to. The distance is counted from the edge inwards, so
+// a widget dropped past an edge belongs to it, and past two of them to the one it went further over.
 // Returns 'floating' if nothing is within the snap threshold.
 export function classifyDockEdge(
   window: WindowBounds,
@@ -9,10 +10,10 @@ export function classifyDockEdge(
   threshold: number = SNAP_THRESHOLD_PX,
 ): DockEdge {
   const distances = {
-    top: Math.abs(window.y - monitor.y),
-    bottom: Math.abs((window.y + window.height) - (monitor.y + monitor.height)),
-    left: Math.abs(window.x - monitor.x),
-    right: Math.abs((window.x + window.width) - (monitor.x + monitor.width)),
+    top: window.y - monitor.y,
+    bottom: (monitor.y + monitor.height) - (window.y + window.height),
+    left: window.x - monitor.x,
+    right: (monitor.x + monitor.width) - (window.x + window.width),
   };
 
   const closest = (Object.keys(distances) as DockEdge[])
