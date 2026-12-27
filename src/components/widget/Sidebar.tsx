@@ -1,44 +1,69 @@
+import { useMemo } from 'react';
 import type { WidgetViewProps } from '../../types';
-import { PRAYER_NAMES } from '../../lib/constants';
+import { WIDGET_DIMENSIONS } from '../../lib/constants';
+import { isInvalidTime } from '../../lib/prayer-calculator';
 import { prayerStatus } from '../../lib/prayer-display';
-import HideButton from './HideButton';
-import MuteButton from './MuteButton';
+import { quietWhite, skyColour } from '../../lib/sky';
+import { shareOf, shareOfPrayer, spread, weights } from '../../lib/strip';
+import { sunHeight } from '../../lib/sun';
+import ClockText from '../sky/ClockText';
+import { Now, Tick } from '../sky/Mark';
+import Sky from '../sky/Sky';
+import Controls from './Controls';
 import NextPrayer from './NextPrayer';
-import PrayerRow from './PrayerRow';
-import SettingsButton from './SettingsButton';
 
-// Vertical layout, 200 x 420.
-export default function Sidebar({ prayerTimes, showCountdown, timeFormat, city, onSettingsOpen }: WidgetViewProps) {
-  const { prayers, currentPrayer, nextPrayer } = prayerTimes;
+const { width: WIDTH, height: HEIGHT } = WIDGET_DIMENSIONS.vertical;
+// The countdown stands above the first midnight and the buttons below the last.
+const LEAD = 68;
+const LENGTH = 316;
+const ROW = 18;
+// The times end 38 pixels before the horizon, which is the right edge.
+const WORDS_END = 38 / WIDTH;
+
+// Down the left or right side: today's sky standing up, with the horizon at its right edge.
+export default function Sidebar({ onSettingsOpen, ...props }: WidgetViewProps) {
+  const { prayers, currentPrayer, now, day, latitude, longitude } = props.view;
+  const { start, end } = day;
+
+  const sunAt = useMemo(() => {
+    return (share: number) => {
+      const along = Math.min(Math.max((share * HEIGHT - LEAD) / LENGTH, 0), 1);
+      return sunHeight(start + along * (end - start), latitude, longitude);
+    };
+  }, [start, end, latitude, longitude]);
+
+  const middles = spread(prayers.map((p) => shareOfPrayer(p, day) * LENGTH), prayers.map(() => ROW), 0, 0, LENGTH, weights(prayers));
 
   return (
-    <div className="flex h-full flex-col px-2 py-1">
-      <div className="flex items-center justify-between">
-        <HideButton />
-        <div className="flex">
-          <MuteButton />
-          <SettingsButton onClick={onSettingsOpen} />
-        </div>
-      </div>
-      <ol className="flex min-h-0 flex-1 flex-col divide-y divide-rule-faint py-1">
-        {prayers.map((prayer) => (
-          <PrayerRow
-            key={prayer.name}
-            prayer={prayer}
-            status={prayerStatus(prayers, prayer.name, currentPrayer)}
-            timeFormat={timeFormat}
-            timeZone={city?.timeZone}
-            names="stacked"
-          />
-        ))}
+    <>
+      <Sky width={WIDTH} height={HEIGHT} sunAt={sunAt} upright />
+      <ol className="absolute inset-0 text-[13px] text-white">
+        {prayers.map((prayer, i) => {
+          const status = prayerStatus(prayers, prayer.name, currentPrayer);
+          const behind = status === 'passed' || status === 'unavailable';
+          const strong = !behind && prayer.hasAdhan;
+          const middle = LEAD + middles[i];
+          const sun = Math.max(...[-9, 0, 9].map((dy) => sunAt((middle + dy) / HEIGHT)));
+          return (
+            <li key={prayer.name} aria-current={status === 'current' ? 'time' : undefined}>
+              {!isInvalidTime(prayer.time) && <Tick upright at={LEAD + shareOf(prayer.time.getTime(), day) * LENGTH} faint={behind} />}
+              <div
+                className={`place absolute start-0 top-0 flex h-[18px] w-[166px] items-baseline gap-1.5 rounded-e-[4px] pe-1 ps-3 leading-[21px] whitespace-nowrap ${prayer.name === props.arrived ? 'is-lit' : ''}`}
+                style={{ transform: `translateY(${middle - ROW / 2}px)`, opacity: behind ? quietWhite(skyColour(sun, WORDS_END * 90)) : 1 }}
+              >
+                <span className={strong ? 'font-medium' : ''}>{prayer.displayName}</span>
+                <span lang="ar" dir="rtl" className="text-[14px]">{prayer.arabicName}</span>
+                <span className={`ms-auto ${strong ? 'font-semibold' : ''}`}>
+                  <ClockText date={prayer.time} format={props.timeFormat} timeZone={props.city?.timeZone} />
+                </span>
+              </div>
+            </li>
+          );
+        })}
       </ol>
-      <NextPrayer
-        name={nextPrayer ? PRAYER_NAMES[nextPrayer].english : null}
-        target={prayerTimes.nextPrayerTime}
-        showCountdown={showCountdown}
-        city={city}
-        className="pb-2 text-center"
-      />
-    </div>
+      <Now upright at={LEAD + shareOf(now, day) * LENGTH} onLight={props.arrived !== null} />
+      <NextPrayer {...props} className="start-3 top-2.5" small="text-sm leading-[18px]" large="text-[26px] leading-[30px]" />
+      <Controls onSettingsOpen={onSettingsOpen} className="bottom-1.5 start-1.5 gap-1" />
+    </>
   );
 }
