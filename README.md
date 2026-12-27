@@ -4,7 +4,9 @@ The five daily prayer times on the edge of your screen, with a countdown to the 
 
 ![The widget's three shapes. A bar along the top of the screen, a tall panel down the right side, and a small floating window.](docs/widget.png)
 
-You drag it to any edge and it changes shape to fit. The top and bottom make it a bar, the sides make it a tall panel, and anywhere else it becomes a small window. It follows your computer's light or dark setting.
+The background is today's sky where you are, from midnight to midnight, with a small triangle at now. The bottom of the bar is the horizon. Fajr stands around where the first light comes up, and Isha around where the last of it goes. In Calgary the blue part is short in December and more than twice as long in June.
+
+You drag it to any edge and it changes shape to fit. The top and bottom make it a bar, the sides make it a tall panel, and anywhere else it becomes a small window that shows the sky from the last prayer to the next. Setup and settings follow your computer's light or dark setting. The sky doesn't.
 
 Built as sadaqah jariyah.
 
@@ -39,6 +41,8 @@ The part you see is React, and it does the calculating. You can use any of 12 me
 
 The part that waits for a prayer is Rust, inside [Tauri](https://tauri.app), so it keeps going while the widget is hidden. Every five seconds it checks whether a prayer has come in, then sends the notification and plays the sound. It remembers what it has already announced, so waking the computer or changing a setting can't play the adhan twice.
 
+The sky is drawn from how high the Sun is at each minute of your day. [Architecture](docs/architecture.md#the-sky) says where its colours come from.
+
 Your approximate location comes from your IP address, through ipapi.co, or you can pick one of 131 cities. A city you pick is shown in its own time, and the widget says so when that isn't your computer's time. Looking up your location is the only request it makes to the internet, and picking a city stops it.
 
 ## What it doesn't do yet
@@ -49,7 +53,7 @@ There's no build for Intel Macs.
 
 Ramadan follows the Umm al-Qura calendar, which is worked out ahead of time. If the month is announced a day earlier or later, Isha is 30 minutes off on that one day.
 
-Above 48° latitude it doesn't follow the twilight all summer. By default it keeps Isha within the first seventh of the night and Fajr within the last, which is what the library recommends there. In Calgary that puts Isha up to two hours before ISNA's own angle and Fajr up to two hours after it, from April to early September. Scholars differ on this, so compare it with your mosque's timetable, above all before you fast. [Configuration](docs/configuration.md#high-latitude-rules) has the other rules and what the Islamic Fiqh Council decided.
+Above 48° latitude it doesn't follow the twilight all summer. By default it keeps Isha within the first seventh of the night and Fajr within the last, which is what the library recommends there. In Calgary that puts Isha up to two hours before ISNA's own angle and Fajr up to two hours after it, from April to early September. You can see it on the strip, where Isha then stands in a sky that still has light in it. Scholars differ on this, so compare it with your mosque's timetable, above all before you fast. [Configuration](docs/configuration.md#high-latitude-rules) has the other rules and what the Islamic Fiqh Council decided.
 
 ## Building it
 
@@ -66,4 +70,4 @@ pnpm test
 
 ## License
 
-MIT. The Arabic and the headings are set in [Amiri](https://github.com/aliftype/amiri), which is under the SIL Open Font License.
+MIT. The words are set in [Vazirmatn](https://github.com/rastikerdar/vazirmatn), which is under the SIL Open Font License.
