@@ -7,6 +7,7 @@ use tauri::{
 
 use crate::commands::audio::apply_mute;
 use crate::state::{AppState, TrayState};
+use crate::window::show_in_place;
 
 const SHOW_HIDE_ID: &str = "show_hide";
 const MUTE_ID: &str = "mute";
@@ -92,7 +93,7 @@ pub fn toggle_window_visibility(app: &AppHandle) {
         if window.is_visible().unwrap_or(false) {
             let _ = window.hide();
         } else {
-            let _ = window.show();
+            show_in_place(&window);
             let _ = window.set_focus();
         }
     }
