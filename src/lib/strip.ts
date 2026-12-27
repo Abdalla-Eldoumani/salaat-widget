@@ -73,8 +73,8 @@ export function spread(places: number[], sizes: number[], gap: number, min: numb
 }
 
 // The bar in pixels: the countdown stands before midnight, then comes the day, then the buttons. A
-// label may lean over either midnight, because in a Helsinki June the last two times crowd against it.
-export const BAR = { lead: 96, length: 456, leanLeft: 4, leanRight: 10 };
+// label may lean over the last midnight, because in a Helsinki June the last two times crowd against it.
+export const BAR = { lead: 96, length: 456, leanLeft: 0, leanRight: 10 };
 
 // The lines of a label in pixels: its name, its Arabic name, and a time of four or five characters.
 const NAME_WIDTHS: Record<PrayerName, [latin: number, arabic: number]> = {
@@ -111,14 +111,10 @@ export function placeLabels(prayers: PrayerTime[], widths: number[], day: Stretc
 // A prayer without a time today has no mark to stand at, so its label is the one that moves.
 export const weights = (prayers: PrayerTime[]) => prayers.map(({ time }) => (isInvalidTime(time) ? 0.01 : 1));
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-// The piece of the day around now: from the last time that came in to the next one. Before Fajr it
-// starts at last night's Isha, which is within minutes of tonight's a day earlier.
-export function around(prayers: PrayerTime[], next: Date | null, day: Stretch, now: number): Stretch & { last: PrayerTime | null } {
-  const isha = prayers.find((p) => p.name === 'isha');
-  const lastNight = isha ? [{ ...isha, time: new Date(isha.time.getTime() - DAY_MS) }] : [];
-  const last = [...lastNight, ...prayers]
+// The piece of the day around now: from the last time that came in to the next one. `times` begins
+// with last evening's, for the hours after midnight.
+export function around(times: PrayerTime[], next: Date | null, day: Stretch, now: number): Stretch & { last: PrayerTime | null } {
+  const last = times
     .filter((p) => p.time.getTime() <= now)
     .reduce<PrayerTime | null>((latest, p) => (latest && latest.time > p.time ? latest : p), null);
   return { last, start: last?.time.getTime() ?? day.start, end: next?.getTime() ?? Math.max(day.end, now) };
