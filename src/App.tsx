@@ -1,29 +1,22 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { MouseEvent } from 'react';
 import { listen } from '@tauri-apps/api/event';
 import { Window } from '@tauri-apps/api/window';
-import { usePrayerTimes } from './hooks/usePrayerTimes';
+import { useAnnouncements, usePrayerTimes } from './hooks/usePrayerTimes';
 import { useWindowDock, type Overlay } from './hooks/useWindowDock';
 import { useGeolocation } from './hooks/useGeolocation';
 import { useSettings } from './hooks/useSettings';
 import { findCity } from './lib/cities';
 import { PRAYER_NAMES } from './lib/constants';
+import { startDrag } from './lib/drag';
 import { locationUpdates } from './lib/location';
-import type { PrayerTimeEventPayload } from './types';
-import Page from './components/Page';
+import type { PrayerName, PrayerTimeEventPayload } from './types';
+import Frame from './components/Frame';
 import Widget from './components/widget/Widget';
 import SettingsPanel from './components/settings/SettingsPanel';
 import Onboarding from './components/onboarding/Onboarding';
 
-// How long the frame stays lit after a prayer time arrives.
-const ARRIVAL_MS = 10_000;
-// Controls keep their own clicks; everything else on the card drags the window.
-const INTERACTIVE = 'button, a, input, select, textarea, label, [role="switch"], [role="radio"]';
-
-function startDrag(event: MouseEvent<HTMLElement>) {
-  if (event.button !== 0 || (event.target as Element).closest(INTERACTIVE)) return;
-  Window.getCurrent().startDragging().catch((err) => console.error('could not start dragging', err));
-}
+// How long a prayer's place stays lit after its time comes in.
+const ARRIVAL_MS = 60_000;
 
 function App() {
   const { settings, loading, updateSetting } = useSettings();
@@ -39,7 +32,7 @@ function App() {
       updateSetting('dockEdge', edge).catch((err) => console.error('could not save dock edge', err));
     },
   });
-  const [arrived, setArrived] = useState<string | null>(null);
+  const [arrived, setArrived] = useState<PrayerName | null>(null);
 
   // The saved location is used until a real detection succeeds, and again if detection fails.
   const detected = settings.autoDetectLocation ? geo.location : null;
@@ -47,17 +40,15 @@ function App() {
   const longitude = detected?.longitude ?? settings.longitude;
   const city = settings.autoDetectLocation ? undefined : findCity(settings.locationName);
 
-  const prayerTimes = usePrayerTimes({
+  const view = usePrayerTimes({
     latitude,
     longitude,
     timeZone: city?.timeZone,
     method: settings.calculationMethod,
     madhab: settings.madhab,
     highLatitudeRule: settings.highLatitudeRule,
-    adhanEnabled: settings.adhanEnabled,
-    mutedPrayers: settings.mutedPrayers,
-    notificationsEnabled: settings.notificationsEnabled,
   });
+  useAnnouncements(view, settings);
 
   // Keep the last real detection for the next launch. Onboarding saves the first value itself.
   const { onboardingComplete, latitude: savedLatitude, longitude: savedLongitude, locationName: savedName } = settings;
@@ -78,12 +69,12 @@ function App() {
     }
   }, [loading, settings.alwaysOnTop]);
 
-  // Show the widget and light the frame when a prayer time arrives. The window does not take
+  // Show the widget and light the prayer's place when its time comes in. The window does not take
   // focus: the time can come while the user is typing somewhere else.
   useEffect(() => {
     const unlisten = listen<PrayerTimeEventPayload>('prayer-time', (event) => {
       Window.getCurrent().show().catch(() => {});
-      setArrived(PRAYER_NAMES[event.payload.prayer]?.english ?? '');
+      setArrived(event.payload.prayer);
     });
     return () => {
       unlisten.then((fn) => fn());
@@ -123,7 +114,7 @@ function App() {
   let screen;
   if (!settings.onboardingComplete) {
     screen = (
-      <Page>
+      <Frame>
         <Onboarding
           settings={settings}
           onUpdate={updateSetting}
@@ -132,13 +123,14 @@ function App() {
           geoError={geo.error}
           onGeoDetect={geo.detect}
         />
-      </Page>
+      </Frame>
     );
   } else if (settingsOpen) {
     screen = (
-      <Page>
+      <Frame>
         <SettingsPanel
           settings={settings}
+          view={view}
           onUpdate={updateSetting}
           onClose={closeSettings}
           geoLocation={detected}
@@ -146,26 +138,28 @@ function App() {
           geoError={geo.error}
           onGeoDetect={geo.detect}
         />
-      </Page>
+      </Frame>
     );
   } else {
     screen = (
-      <Page arriving={arrived !== null} onMouseDown={startDrag}>
+      <Frame edge={settings.dockEdge} onMouseDown={startDrag}>
+        <h1 className="sr-only">Prayer times</h1>
         <Widget
           layout={layout}
-          prayerTimes={prayerTimes}
+          view={view}
+          arrived={arrived}
           showCountdown={settings.showCountdown}
           timeFormat={settings.timeFormat}
           city={city}
           onSettingsOpen={() => setSettingsOpen(true)}
         />
-      </Page>
+      </Frame>
     );
   }
 
   return (
     <>
-      <div role="status" className="sr-only">{arrived ? `Time for ${arrived}` : ''}</div>
+      <div role="status" className="sr-only">{arrived ? `Time for ${PRAYER_NAMES[arrived].english}` : ''}</div>
       {screen}
     </>
   );
