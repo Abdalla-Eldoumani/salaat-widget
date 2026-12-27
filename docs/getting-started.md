@@ -34,7 +34,7 @@ If you use GNOME, install the AppIndicator extension so the tray icon shows. KDE
 
 The widget lives in the system tray. Hiding the window keeps the process running so prayer alerts can fire. Click the tray icon (or press `Ctrl+Shift+P`) to toggle the window. Right-click the tray icon and choose **Quit** to stop the process.
 
-The first time the app launches it positions itself at the top edge of your primary monitor. Drag the card by any part that is not a button; release near another edge and it reorients on its own (vertical sidebar on the left or right, horizontal bar on the top or bottom). Drop it near the centre of the screen and it shrinks to a small floating window.
+The first time the app launches it positions itself at the top edge of your primary monitor. Drag it by any part that is not a button; release near another edge and it reorients on its own (tall panel on the left or right, bar on the top or bottom). Drop it near the centre of the screen and it shrinks to a small floating window.
 
 ## Prerequisites
 
