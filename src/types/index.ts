@@ -30,7 +30,10 @@ export interface DayView extends DaySchedule, PrayerState {
   latitude: number;
   longitude: number;
   day: Stretch;
+  // The clock was read once for all of this.
   now: number;
+  // The prayer whose time has just come in, for as long as its place stays lit.
+  arrived: PrayerName | null;
 }
 
 export type DockEdge = 'top' | 'bottom' | 'left' | 'right' | 'floating';
@@ -105,8 +108,6 @@ export type UpdateSetting = <K extends keyof SalaatSettings>(key: K, value: Sala
 // What every dock layout draws from.
 export interface WidgetViewProps {
   view: DayView;
-  // The prayer whose time has just come in, for as long as its place stays lit.
-  arrived: PrayerName | null;
   showCountdown: boolean;
   timeFormat: '12h' | '24h';
   // A city picked by hand. Times are on its clock, or on this computer's when there is none.
@@ -129,10 +130,4 @@ export interface PrayerTimeEntry {
   time: string;
   hasAdhan: boolean;
   sendNotification: boolean;
-}
-
-// Emitted from Rust to the frontend when a prayer time arrives
-export interface PrayerTimeEventPayload {
-  prayer: PrayerName;
-  time: string;
 }
