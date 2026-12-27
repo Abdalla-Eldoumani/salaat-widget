@@ -1,35 +1,49 @@
-import type { City } from '../../lib/cities';
+import type { ReactNode } from 'react';
+import type { WidgetViewProps } from '../../types';
 import { useCountdown } from '../../hooks/useCountdown';
+import { PRAYER_NAMES } from '../../lib/constants';
 import { LESS_THAN_A_MINUTE, formatClock } from '../../lib/prayer-display';
+import ClockText from '../sky/ClockText';
 
-interface NextPrayerProps {
-  name: string | null;
-  target: Date | null;
-  showCountdown: boolean;
-  city?: City;
-  className?: string;
-}
+type NextPrayerProps = Pick<WidgetViewProps, 'view' | 'arrived' | 'showCountdown' | 'timeFormat' | 'city'> & {
+  className: string;
+  // The sizes of the two lines, which differ between the shapes.
+  small: string;
+  large: string;
+};
 
-export default function NextPrayer({ name, target, showCountdown, city, className = '' }: NextPrayerProps) {
-  const countdown = useCountdown(target);
+// The largest words in the widget: which prayer comes next and how long until it.
+export default function NextPrayer({ view, arrived, showCountdown, timeFormat, city, className, small, large }: NextPrayerProps) {
+  const { nextPrayer, nextPrayerTime } = view;
+  const countdown = useCountdown(nextPrayerTime);
   const now = new Date();
   const elsewhere = city && formatClock(now, '24h', city.timeZone).clock !== formatClock(now, '24h').clock;
 
-  if (!showCountdown && !elsewhere) return null;
+  const lines = (first: string, second: ReactNode) => (
+    <>
+      <span className={`block font-medium ${small}`}>{first}</span>
+      <span className={`countdown block ${large}`}>{second}</span>
+    </>
+  );
 
-  const spoken = countdown === LESS_THAN_A_MINUTE ? 'less than a minute' : countdown;
+  let words: ReactNode;
+  if (arrived) {
+    // The status line in App has already said this to a screen reader.
+    words = <div aria-hidden="true">{lines("It's time for", PRAYER_NAMES[arrived].english)}</div>;
+  } else if (!nextPrayer || !nextPrayerTime) {
+    words = <p className={`font-medium ${small}`}>No more times today</p>;
+  } else if (showCountdown) {
+    const { english } = PRAYER_NAMES[nextPrayer];
+    const spoken = countdown === LESS_THAN_A_MINUTE ? 'less than a minute' : countdown;
+    words = <div role="timer" aria-label={`${english} in ${spoken}`}>{lines(`${english} in`, countdown)}</div>;
+  } else {
+    words = lines(`${PRAYER_NAMES[nextPrayer].english} at`, <ClockText date={nextPrayerTime} format={timeFormat} timeZone={city?.timeZone} />);
+  }
 
   return (
-    <div className={className}>
-      {showCountdown && (name && countdown ? (
-        <div role="timer" aria-label={`${name} in ${spoken}`}>
-          <span className="block text-xs leading-4 text-muted">{name} in</span>
-          <span className="block text-sm font-semibold leading-5 tabular-nums text-gold-hi">{countdown}</span>
-        </div>
-      ) : (
-        <p className="text-xs text-faint">No more times today</p>
-      ))}
-      {elsewhere && <p className="text-[10px] leading-3 text-faint">{city.name} time</p>}
+    <div className={`absolute text-white ${className}`}>
+      {words}
+      {elsewhere && <p className="text-[11px] leading-[13px]">{city.name} time</p>}
     </div>
   );
 }
