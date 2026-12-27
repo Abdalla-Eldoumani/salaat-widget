@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CITIES } from './cities';
 import { suggestMethod } from './location';
 import { calculateDaySchedule, isInvalidTime, resolvePrayerState } from './prayer-calculator';
-import { BAR, around, placeLabels, shareOf, shareOfPrayer, spread, wholeDay } from './strip';
+import { BAR, around, labelWidth, placeLabels, shareOf, shareOfPrayer, spread, wholeDay } from './strip';
 
 const HOUR = 3_600_000;
 
@@ -62,7 +62,8 @@ describe('making room for labels', () => {
         const today = new Date(2026, 0, date);
         const day = wholeDay(today, city.timeZone);
         const { prayers } = calculateDaySchedule(city.lat, city.lon, today, suggestMethod(city.countryCode)!, 'Shafi');
-        placeLabels(prayers, day, length, leanLeft, leanRight).forEach(({ middle }, i) => {
+        const widths = prayers.map((p) => labelWidth(p.name, '12:58'));
+        placeLabels(prayers, widths, day, length, leanLeft, leanRight).forEach(({ middle }, i) => {
           if (isInvalidTime(prayers[i].time)) return;
           const mark = shareOfPrayer(prayers[i], day) * length;
           expect(Math.abs(mark - middle), `${city.name}, ${today.toDateString()}, ${prayers[i].name}`).toBeLessThan(31);
