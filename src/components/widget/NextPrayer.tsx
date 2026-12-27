@@ -5,8 +5,9 @@ import { LESS_THAN_A_MINUTE, formatClock, formatRemaining } from '../../lib/pray
 import ClockText from '../sky/ClockText';
 
 type NextPrayerProps = Pick<WidgetViewProps, 'view' | 'showCountdown' | 'timeFormat' | 'city'> & {
+  // Where it stands, and the size of the line with the city's name.
   className: string;
-  // The sizes of the two lines, which differ between the shapes.
+  // The sizes of the two lines above that one.
   small: string;
   large: string;
 };
@@ -42,7 +43,7 @@ export default function NextPrayer({ view, showCountdown, timeFormat, city, clas
   return (
     <div className={`absolute text-white ${className}`}>
       {words}
-      {elsewhere && <p className="text-[11px] leading-[13px]">{city.name} time</p>}
+      {elsewhere && <p className="leading-[13px]">{city.name} time</p>}
     </div>
   );
 }
