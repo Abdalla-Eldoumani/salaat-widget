@@ -1,39 +1,31 @@
 import type { WidgetViewProps } from '../../types';
-import { PRAYER_NAMES } from '../../lib/constants';
-import { prayerStatus } from '../../lib/prayer-display';
-import HideButton from './HideButton';
-import MuteButton from './MuteButton';
+import { WIDGET_DIMENSIONS } from '../../lib/constants';
+import { BAR } from '../../lib/strip';
+import DayStrip from '../sky/DayStrip';
+import Controls from './Controls';
 import NextPrayer from './NextPrayer';
-import PrayerCell from './PrayerCell';
-import SettingsButton from './SettingsButton';
 
-// Horizontal layout, 640 x 60.
-export default function Bar({ prayerTimes, showCountdown, timeFormat, city, onSettingsOpen }: WidgetViewProps) {
-  const { prayers, currentPrayer, nextPrayer } = prayerTimes;
+// Along the top or bottom: today's sky lying down.
+export default function Bar({ onSettingsOpen, ...props }: WidgetViewProps) {
+  const { width, height } = WIDGET_DIMENSIONS.horizontal;
+  const { lead, length, leanLeft, leanRight } = BAR;
 
   return (
-    <div className="flex h-full items-center gap-1 px-2">
-      <HideButton />
-      <ol className="flex h-full min-w-0 flex-1 items-stretch py-1">
-        {prayers.map((prayer) => (
-          <PrayerCell
-            key={prayer.name}
-            prayer={prayer}
-            status={prayerStatus(prayers, prayer.name, currentPrayer)}
-            timeFormat={timeFormat}
-            timeZone={city?.timeZone}
-          />
-        ))}
-      </ol>
-      <NextPrayer
-        name={nextPrayer ? PRAYER_NAMES[nextPrayer].english : null}
-        target={prayerTimes.nextPrayerTime}
-        showCountdown={showCountdown}
-        city={city}
-        className="w-24 shrink-0 ps-1"
+    <>
+      <DayStrip
+        view={props.view}
+        width={width}
+        height={height}
+        lead={lead}
+        tail={width - lead - length}
+        leanLeft={leanLeft}
+        leanRight={leanRight}
+        timeFormat={props.timeFormat}
+        timeZone={props.city?.timeZone}
+        lit={props.arrived}
       />
-      <MuteButton />
-      <SettingsButton onClick={onSettingsOpen} />
-    </div>
+      <NextPrayer {...props} className="start-3.5 inset-y-0 flex flex-col justify-center" small="text-[13px] leading-4" large="text-[23px] leading-[26px]" />
+      <Controls onSettingsOpen={onSettingsOpen} className="inset-y-0 end-1 items-center" buttonClass="h-7 w-6" />
+    </>
   );
 }
