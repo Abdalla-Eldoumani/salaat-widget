@@ -71,6 +71,8 @@ Scholars differ on what to do in these places. Where dawn comes before the twili
 
 The limits here come from the library and not from those texts. Compare them with your mosque's timetable, and ask there which rule to use.
 
+Isha can fall after midnight in summer, with the middle of the night or the twilight angle in much of northern Europe and Canada, and with any rule further north. Where the Sun itself sets after midnight, like in Reykjavik in June, Maghrib does too. Such a prayer belongs to the evening before. It stays the next prayer after midnight, with its adhan and its notification, until it has come in.
+
 Near the polar circle, some times can still be undefined for a few days. The widget shows `--:--` for those, puts no tick on the strip, and skips them when it picks the next prayer.
 
 ## Notifications and audio
@@ -137,7 +139,7 @@ Hiding the widget keeps the process running in the tray; quitting stops it. Ther
 - A click on the tray icon
 - The `Ctrl+Shift+P` global shortcut
 
-All three put the widget out of sight without stopping prayer notifications or the adhan. To bring it back, click the tray icon or press the shortcut again.
+All three put the widget out of sight without stopping prayer notifications or the adhan. To bring it back, click the tray icon or press the shortcut again. It also comes back by itself when a prayer comes in.
 
 To fully exit, right-click the tray icon and choose **Quit**. After quitting, you'll need to launch the app again to start receiving prayer notifications.
 
