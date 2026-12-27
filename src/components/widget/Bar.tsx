@@ -24,7 +24,7 @@ export default function Bar({ onSettingsOpen, ...props }: WidgetViewProps) {
         timeZone={props.city?.timeZone}
         lit={props.view.arrived}
       />
-      <NextPrayer {...props} className="start-3.5 inset-y-0 flex flex-col justify-center" small="text-[13px] leading-4" large="text-[23px] leading-[26px]" />
+      <NextPrayer {...props} className="start-3.5 inset-y-0 flex flex-col justify-center text-[10px]" small="text-[13px] leading-4" large="text-[23px] leading-[26px]" />
       <Controls onSettingsOpen={onSettingsOpen} className="inset-y-0 end-1 items-center" buttonClass="h-7 w-6" />
     </>
   );
