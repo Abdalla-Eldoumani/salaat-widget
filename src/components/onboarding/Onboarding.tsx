@@ -138,7 +138,7 @@ export default function Onboarding({ settings, onUpdate, geoLocation, geoDetecti
           onRule={setHighLatitudeRule}
           ruleHint={
             Math.abs(latitude) > HIGH_LATITUDE
-              ? "Automatic uses the seventh of the night at this latitude. Compare it with your mosque's timetable, above all before you fast."
+              ? "Your location is above 48° latitude. Fajr and Isha may need adjustment in summer. Automatic uses the seventh of the night at this latitude. Compare it with your mosque's timetable, above all before you fast."
               : undefined
           }
         />
