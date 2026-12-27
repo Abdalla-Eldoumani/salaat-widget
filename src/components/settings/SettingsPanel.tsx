@@ -1,8 +1,9 @@
-import { useEffect, useId, useRef } from 'react';
-import type { LocationResult, SalaatSettings, UpdateSetting } from '../../types';
+import { useEffect, useRef } from 'react';
+import type { DayView, LocationResult, SalaatSettings, UpdateSetting } from '../../types';
+import { findCity } from '../../lib/cities';
+import Preview from '../sky/Preview';
 import IconButton from '../ui/IconButton';
 import { CloseIcon } from '../ui/icons';
-import Rule from '../ui/Rule';
 import CalculationSection from './CalculationSection';
 import DisplaySection from './DisplaySection';
 import LocationSection from './LocationSection';
@@ -11,6 +12,7 @@ import SystemSection from './SystemSection';
 
 interface SettingsPanelProps {
   settings: SalaatSettings;
+  view: DayView;
   onUpdate: UpdateSetting;
   onClose: () => void;
   geoLocation: LocationResult | null;
@@ -19,28 +21,28 @@ interface SettingsPanelProps {
   onGeoDetect: () => Promise<void>;
 }
 
-export default function SettingsPanel({ settings, onUpdate, onClose, geoLocation, geoDetecting, geoError, onGeoDetect }: SettingsPanelProps) {
-  const titleId = useId();
+export default function SettingsPanel({ settings, view, onUpdate, onClose, geoLocation, geoDetecting, geoError, onGeoDetect }: SettingsPanelProps) {
   const titleRef = useRef<HTMLHeadingElement>(null);
 
   // Opening settings replaces the widget, so a screen reader starts at the title.
   useEffect(() => titleRef.current?.focus(), []);
 
   return (
-    <main aria-labelledby={titleId} className="flex h-full flex-col">
-      <header className="space-y-1 px-6 pt-4">
-        <div className="flex items-center justify-between">
-          <h1 id={titleId} ref={titleRef} tabIndex={-1} className="font-display text-2xl font-bold text-ink">
-            Settings
-          </h1>
-          <IconButton label="Close settings" onClick={onClose}>
-            <CloseIcon />
-          </IconButton>
-        </div>
-        <Rule />
+    <div className="flex h-full flex-col">
+      <Preview
+        view={view}
+        place={settings.locationName}
+        timeFormat={settings.timeFormat}
+        timeZone={settings.autoDetectLocation ? undefined : findCity(settings.locationName)?.timeZone}
+      />
+      <header className="flex shrink-0 items-center justify-between border-b border-hairline py-2.5 pe-[17px] ps-7">
+        <h1 ref={titleRef} tabIndex={-1} className="pt-0.5 text-lg font-semibold leading-7">Settings</h1>
+        <IconButton label="Close settings" className="size-8" onClick={onClose}>
+          <CloseIcon />
+        </IconButton>
       </header>
 
-      <div className="scroll-quiet min-h-0 flex-1 space-y-6 overflow-y-auto px-6 py-4">
+      <div className="scroll-quiet min-h-0 flex-1 overflow-y-auto px-7">
         <LocationSection
           settings={settings}
           onUpdate={onUpdate}
@@ -54,6 +56,6 @@ export default function SettingsPanel({ settings, onUpdate, onClose, geoLocation
         <DisplaySection settings={settings} onUpdate={onUpdate} />
         <SystemSection settings={settings} onUpdate={onUpdate} />
       </div>
-    </main>
+    </div>
   );
 }
