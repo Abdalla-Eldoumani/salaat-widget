@@ -79,7 +79,7 @@ describe('the piece of sky around now', () => {
   const schedule = calculateDaySchedule(51.04, -114.07, today, 'ISNA', 'Shafi');
   const at = (hour: number) => {
     const now = day.start + hour * HOUR;
-    return { now, ...around(schedule.prayers, resolvePrayerState(schedule, new Date(now)).nextPrayerTime, day, now) };
+    return { now, ...around([...schedule.lastEvening, ...schedule.prayers], resolvePrayerState(schedule, new Date(now)).nextPrayerTime, day, now) };
   };
 
   it('runs from the last time that came in to the next', () => {
@@ -91,6 +91,7 @@ describe('the piece of sky around now', () => {
     const [evening, morning] = [at(23), at(3)];
     expect([evening.last?.name, morning.last?.name]).toEqual(['isha', 'isha']);
     expect(evening.end).toBe(schedule.nextFajr.getTime());
+    expect(morning.start).toBe(schedule.lastEvening[1].time.getTime());
     expect(morning.start).toBeLessThan(day.start);
     for (const { now, start, end } of [evening, morning]) expect(start < now && now < end).toBe(true);
   });
@@ -102,7 +103,7 @@ describe('the piece of sky around now', () => {
     expect(tromso.prayers.filter((p) => isInvalidTime(p.time)).length).toBe(4);
     for (let hour = 0; hour < 24; hour += 1) {
       const now = light.start + hour * HOUR;
-      const { start, end } = around(tromso.prayers, resolvePrayerState(tromso, new Date(now)).nextPrayerTime, light, now);
+      const { start, end } = around([...tromso.lastEvening, ...tromso.prayers], resolvePrayerState(tromso, new Date(now)).nextPrayerTime, light, now);
       expect(start <= now && now <= end && start < end, `${hour}:00`).toBe(true);
     }
   });
