@@ -11,8 +11,10 @@ import type {
 import { HIGH_LATITUDE } from '../../lib/constants';
 import { cityLabel, findCity } from '../../lib/cities';
 import { formatLocationName, suggestMethod } from '../../lib/location';
+import { usePrayerTimes } from '../../hooks/usePrayerTimes';
+import Preview from '../sky/Preview';
+import CalculationFields from '../ui/CalculationFields';
 import LocationStep from './LocationStep';
-import MethodStep from './MethodStep';
 import PlacementStep from './PlacementStep';
 import StepFrame from './StepFrame';
 
@@ -48,6 +50,11 @@ export default function Onboarding({ settings, onUpdate, geoLocation, geoDetecti
   const [dockEdge, setDockEdge] = useState<DockEdge>(settings.dockEdge);
 
   const latitude = manual ? (chosenCity?.lat ?? settings.latitude) : (geoLocation?.latitude ?? settings.latitude);
+  const longitude = manual ? (chosenCity?.lon ?? settings.longitude) : (geoLocation?.longitude ?? settings.longitude);
+  const timeZone = manual ? chosenCity?.timeZone : undefined;
+
+  // What the widget would show with the answers so far.
+  const view = usePrayerTimes({ latitude, longitude, timeZone, method, madhab, highLatitudeRule });
 
   async function goTo(next: number) {
     await onUpdate('onboardingStep', next);
@@ -84,16 +91,20 @@ export default function Onboarding({ settings, onUpdate, geoLocation, geoDetecti
     await onUpdate('onboardingComplete', true);
   }
 
+  const hasPlace = manual ? Boolean(chosenCity) : Boolean(geoLocation);
+  const placeName = manual ? (chosenCity?.name ?? '') : (geoLocation?.city ?? '');
+
+  let screen;
   if (step === 0) {
-    return (
+    screen = (
       <StepFrame
         key={0}
         step={1}
         total={STEP_COUNT}
         title="Where are you?"
-        intro="The sun's position at your location fixes every prayer time."
+        intro="Prayer times follow the sun, so they depend on your place. The strip above is today's sky there, from midnight to midnight."
         onContinue={saveLocation}
-        continueDisabled={manual ? !chosenCity : !geoLocation}
+        continueDisabled={!hasPlace}
       >
         <LocationStep
           geoLocation={geoLocation}
@@ -107,44 +118,53 @@ export default function Onboarding({ settings, onUpdate, geoLocation, geoDetecti
         />
       </StepFrame>
     );
-  }
-
-  if (step === 1) {
-    return (
+  } else if (step === 1) {
+    screen = (
       <StepFrame
         key={1}
         step={2}
         total={STEP_COUNT}
-        title="Calculation method"
-        intro="Regions use different twilight angles for Fajr and Isha. Pick the one common where you live."
+        title="Method and madhab"
+        intro="Pick what your mosque uses, and watch the strip."
         onBack={() => goTo(0)}
         onContinue={saveMethod}
       >
-        <MethodStep
+        <CalculationFields
           method={method}
-          setMethod={setPickedMethod}
+          onMethod={setPickedMethod}
           madhab={madhab}
-          setMadhab={setMadhab}
-          highLatitudeRule={highLatitudeRule}
-          setHighLatitudeRule={setHighLatitudeRule}
-          isHighLatitude={Math.abs(latitude) > HIGH_LATITUDE}
+          onMadhab={setMadhab}
+          rule={highLatitudeRule}
+          onRule={setHighLatitudeRule}
+          ruleHint={
+            Math.abs(latitude) > HIGH_LATITUDE
+              ? "Automatic uses the seventh of the night at this latitude. Compare it with your mosque's timetable, above all before you fast."
+              : undefined
+          }
         />
+      </StepFrame>
+    );
+  } else {
+    screen = (
+      <StepFrame
+        key={2}
+        step={3}
+        total={STEP_COUNT}
+        title="Place on the screen"
+        intro="You can drag it to another side at any time."
+        onBack={() => goTo(1)}
+        onContinue={finish}
+        continueLabel="Finish"
+      >
+        <PlacementStep view={view} dockEdge={dockEdge} setDockEdge={setDockEdge} />
       </StepFrame>
     );
   }
 
   return (
-    <StepFrame
-      key={2}
-      step={3}
-      total={STEP_COUNT}
-      title="Widget placement"
-      intro="Pick a screen edge. Drag the widget to another edge at any time."
-      onBack={() => goTo(1)}
-      onContinue={finish}
-      continueLabel="Finish"
-    >
-      <PlacementStep dockEdge={dockEdge} setDockEdge={setDockEdge} />
-    </StepFrame>
+    <div className="flex h-full flex-col">
+      <Preview view={hasPlace ? view : null} place={placeName} timeFormat={settings.timeFormat} timeZone={timeZone} />
+      {screen}
+    </div>
   );
 }
