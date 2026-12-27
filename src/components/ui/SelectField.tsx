@@ -16,21 +16,21 @@ export default function SelectField({ label, value, onChange, hint, children }: 
   const hintId = `${id}-hint`;
 
   return (
-    <div className="space-y-1">
-      <label htmlFor={id} className="block text-xs text-muted">{label}</label>
+    <div>
+      <label htmlFor={id} className="mb-1 block text-sm font-medium">{label}</label>
       <div className="relative">
         <select
           id={id}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           aria-describedby={hint ? hintId : undefined}
-          className="min-h-11 w-full appearance-none rounded-md border border-edge bg-surface ps-3 pe-10 text-sm text-ink"
+          className="h-9 w-full cursor-pointer appearance-none truncate rounded-md border border-line bg-ground pe-9 ps-3 pt-0.5 text-sm hover:border-ink"
         >
           {children}
         </select>
-        <ChevronIcon className="pointer-events-none absolute end-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+        <ChevronIcon className="pointer-events-none absolute end-3 top-1/2 size-4 -translate-y-1/2" />
       </div>
-      {hint && <p id={hintId} className="text-xs text-faint">{hint}</p>}
+      {hint && <p id={hintId} className="mt-1 text-[13px] leading-[18px] text-soft">{hint}</p>}
     </div>
   );
 }
